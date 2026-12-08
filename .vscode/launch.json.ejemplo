@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Salud Vital",
+      "request": "launch",
+      "mainClass": "app.Main",
+      "env": {
+        "SALUD_DB_URL": "jdbc:postgresql://localhost:5432/salud_vital",
+        "SALUD_DB_USER": "postgres",
+        "SALUD_DB_PASSWORD": "PONER_AQUI_SU_CLAVE_DE_POSTGRESQL"
+      }
+    },
+    {
+      "type": "java",
+      "name": "Prueba de conexión",
+      "request": "launch",
+      "mainClass": "app.PruebaConexion",
+      "env": {
+        "SALUD_DB_URL": "jdbc:postgresql://localhost:5432/salud_vital",
+        "SALUD_DB_USER": "postgres",
+        "SALUD_DB_PASSWORD": "PONER_AQUI_SU_CLAVE_DE_POSTGRESQL"
+      }
+    },
+    {
+      "type": "java",
+      "name": "Generar hash de contraseñas",
+      "request": "launch",
+      "mainClass": "seguridad.GenerarHash"
+    }
+  ]
+}

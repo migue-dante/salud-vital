@@ -1,0 +1,15 @@
+# Compilados y carpetas de salida
+*.class
+bin/
+out/
+target/
+
+# Configuración local (aquí van las variables con la contraseña)
+.vscode/launch.json
+.idea/
+*.iml
+.env
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

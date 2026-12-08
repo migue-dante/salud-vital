@@ -1,0 +1,12 @@
+-- =====================================================================
+-- Salud Vital · Consultas de la aplicación y reportes
+-- Responsable: Kevin López
+-- Cada consulta lleva este encabezado (el mismo ID de bd/CATALOGO.md):
+--
+-- ID: SQL_EJEMPLO
+-- Va en: ClaseDAO.metodo
+-- Parámetros: 1) ... (tipo)
+-- Devuelve: columna1, columna2, ...
+-- Probada: fecha y con qué datos
+-- <la consulta, con ? en cada parámetro y punto y coma al final>
+-- =====================================================================

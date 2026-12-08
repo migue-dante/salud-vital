@@ -1,0 +1,6 @@
+-- =====================================================================
+-- Salud Vital · Vistas para los reportes
+-- Responsable: Kevin López
+-- Vistas previstas: v_citas_detalle, v_factura_total, v_deudas, v_medicos_especialidad
+-- Se corre después de 01_ddl.sql.
+-- =====================================================================

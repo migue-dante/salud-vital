@@ -1,0 +1,12 @@
+-- =====================================================================
+-- Salud Vital · Script DDL: crea las 25 tablas de la base salud_vital
+-- Responsable: Juan Pablo Pillimue
+-- Se escribe a mano, en el orden de creación del plan maestro (sección 5),
+-- con las convenciones de la Guía de arranque (pestaña de Juan Pablo, sección 3).
+--
+-- Estructura del archivo:
+--   1. Bloque de limpieza: borra las tablas en orden inverso para poder
+--      correr el script muchas veces desde cero.
+--   2. Tablas, cada una precedida de un comentario con su nombre.
+--   3. Índices: i_cita_medico_fecha, i_cita_paciente, i_cargo_atencion.
+-- =====================================================================

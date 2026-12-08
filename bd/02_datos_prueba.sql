@@ -1,0 +1,7 @@
+-- =====================================================================
+-- Salud Vital · Datos de prueba (ficticios, nunca datos reales)
+-- Responsable: Kevin López
+-- Se corre después de 01_ddl.sql, insertando en el mismo orden en que se crean las tablas.
+-- Requisitos mínimos: Guía de arranque, pestaña de Kevin, sección 2.
+-- Contraseñas de los usuarios de prueba: el hash lo genera Miguel con seguridad.GenerarHash.
+-- =====================================================================
