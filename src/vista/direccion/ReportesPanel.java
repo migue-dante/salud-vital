@@ -10,6 +10,7 @@ import util.Validador;
 import vista.comun.Aviso;
 import vista.comun.BarraDelgada;
 import vista.comun.Boton;
+import vista.comun.CampoFecha;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
 import vista.comun.SegundoPlano;
@@ -55,8 +56,8 @@ public class ReportesPanel extends Pantalla {
 
     // Filtros (se muestran u ocultan según el reporte)
     private final JTextField txtDocumento = new JTextField(12);
-    private final JTextField txtDesde = new JTextField(LocalDate.now().withDayOfMonth(1).toString(), 9);
-    private final JTextField txtHasta = new JTextField(LocalDate.now().toString(), 9);
+    private final CampoFecha txtDesde = new CampoFecha(LocalDate.now().withDayOfMonth(1));
+    private final CampoFecha txtHasta = new CampoFecha(LocalDate.now());
     private final JComboBox<Object> cboEspecialidad = new JComboBox<>();
     private final JSpinner spnAnio = new JSpinner(new SpinnerNumberModel(LocalDate.now().getYear(), 2020, 2100, 1));
     private final JComboBox<String> cboMes = new JComboBox<>();
@@ -126,8 +127,8 @@ public class ReportesPanel extends Pantalla {
 
     private JComponent armarResultado() {
         filtros.put("documento", Estilos.campo("Documento del paciente", txtDocumento));
-        filtros.put("desde", Estilos.campo("Desde (AAAA-MM-DD)", txtDesde));
-        filtros.put("hasta", Estilos.campo("Hasta (AAAA-MM-DD)", txtHasta));
+        filtros.put("desde", Estilos.campo("Desde", txtDesde));
+        filtros.put("hasta", Estilos.campo("Hasta", txtHasta));
         filtros.put("especialidad", Estilos.campo("Especialidad", cboEspecialidad));
         spnAnio.setEditor(new JSpinner.NumberEditor(spnAnio, "#"));     // "2026", no "2,026"
         filtros.put("anio", Estilos.campo("Año", spnAnio));
@@ -209,10 +210,10 @@ public class ReportesPanel extends Pantalla {
             valores.put("documento", txtDocumento.getText().trim());
         }
         if (usa.contains("desde")) {
-            LocalDate desde = Validador.fecha(txtDesde.getText());
-            LocalDate hasta = Validador.fecha(txtHasta.getText());
-            if (desde == null || hasta == null || hasta.isBefore(desde)) {
-                aviso.error("Revise el periodo: fechas AAAA-MM-DD y la fecha final no antes de la inicial.");
+            LocalDate desde = txtDesde.getFecha();
+            LocalDate hasta = txtHasta.getFecha();
+            if (hasta.isBefore(desde)) {
+                aviso.error("La fecha final no puede ser anterior a la inicial.");
                 return;
             }
             valores.put("desde", desde);

@@ -12,6 +12,7 @@ import util.Validador;
 import vista.comun.Aviso;
 import vista.comun.BarraDelgada;
 import vista.comun.Boton;
+import vista.comun.CampoFecha;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
 import vista.comun.SegundoPlano;
@@ -54,8 +55,8 @@ public class ConveniosPanel extends Pantalla {
     private final JLabel lblTitulo = Estilos.subtitulo("Nuevo convenio");
     private final JComboBox<ItemCatalogo> cboEmpresa = new JComboBox<>();
     private final JTextField txtNombre = new JTextField();
-    private final JTextField txtInicio = new JTextField();
-    private final JTextField txtFin = new JTextField();
+    private final CampoFecha txtInicio = new CampoFecha(LocalDate.now());
+    private final CampoFecha txtFin = new CampoFecha(LocalDate.now().plusYears(1));
     private final JTextArea txtBeneficios = new JTextArea(3, 20);
     private final JPanel panelDescuentos = new JPanel(new GridLayout(0, 2, 10, 6));
     private final Map<ItemCatalogo, JCheckBox> aplica = new LinkedHashMap<>();
@@ -124,8 +125,8 @@ public class ConveniosPanel extends Pantalla {
         form.add(Estilos.rejilla(2,
                 Estilos.campo("Empresa", cboEmpresa),
                 Estilos.campo("Nombre del convenio", txtNombre),
-                Estilos.campo("Fecha de inicio (AAAA-MM-DD)", txtInicio),
-                Estilos.campo("Fecha de fin (AAAA-MM-DD)", txtFin)));
+                Estilos.campo("Fecha de inicio", txtInicio),
+                Estilos.campo("Fecha de fin", txtFin)));
         form.add(Box.createVerticalStrut(10));
         form.add(Estilos.campo("Beneficios", beneficios));
         form.add(Estilos.seccion("Descuento por tipo de consulta"));
@@ -192,8 +193,8 @@ public class ConveniosPanel extends Pantalla {
                 }
             }
             txtNombre.setText(c.nombre());
-            txtInicio.setText(c.fechaInicio().toString());
-            txtFin.setText(c.fechaFin().toString());
+            txtInicio.setFecha(c.fechaInicio());
+            txtFin.setFecha(c.fechaFin());
             txtBeneficios.setText(c.beneficios());
             aplica.forEach((tipo, check) -> {
                 DescuentoConvenio d = descuentos.stream()
@@ -211,8 +212,8 @@ public class ConveniosPanel extends Pantalla {
         tabla.clearSelection();
         lblTitulo.setText("Nuevo convenio");
         txtNombre.setText("");
-        txtInicio.setText(LocalDate.now().toString());
-        txtFin.setText(LocalDate.now().plusYears(1).toString());
+        txtInicio.setFecha(LocalDate.now());
+        txtFin.setFecha(LocalDate.now().plusYears(1));
         txtBeneficios.setText("");
         aplica.values().forEach(c -> c.setSelected(false));
         porcentajes.values().forEach(p -> {
@@ -224,14 +225,10 @@ public class ConveniosPanel extends Pantalla {
 
     private void guardar() {
         ItemCatalogo empresa = (ItemCatalogo) cboEmpresa.getSelectedItem();
-        LocalDate inicio = Validador.fecha(txtInicio.getText());
-        LocalDate fin = Validador.fecha(txtFin.getText());
+        LocalDate inicio = txtInicio.getFecha();
+        LocalDate fin = txtFin.getFecha();
         if (empresa == null || Validador.vacio(txtNombre.getText())) {
             aviso.error("Elija la empresa y escriba el nombre del convenio.");
-            return;
-        }
-        if (inicio == null || fin == null) {
-            aviso.error("Escriba las fechas de inicio y fin como AAAA-MM-DD.");
             return;
         }
         List<DescuentoConvenio> descuentos = new ArrayList<>();

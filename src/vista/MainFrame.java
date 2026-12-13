@@ -46,9 +46,10 @@ public class MainFrame extends JFrame {
     public MainFrame() {
         super("Salud Vital · " + Sesion.getNombreUsuario());
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(1280, 780);
-        setMinimumSize(new Dimension(1100, 680));
+        setSize(1280, 760);
+        setMinimumSize(new Dimension(1024, 640));          // cabe en pantallas de portátil (1366x768)
         setLocationRelativeTo(null);
+        setExtendedState(MAXIMIZED_BOTH);                   // abre maximizada; al restaurar queda 1280x760
 
         armarMenu();
         switch (Sesion.getRol()) {
