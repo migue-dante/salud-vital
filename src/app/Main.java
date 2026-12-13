@@ -1,6 +1,7 @@
 package app;
 
 import vista.LoginFrame;
+import vista.comun.Estilos;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
@@ -18,6 +19,7 @@ public class Main {
             SwingUtilities.invokeLater(Main::avisarError);    // el diálogo siempre en el hilo de la interfaz
         });
         SwingUtilities.invokeLater(() -> {
+            Estilos.instalar();                                // colores de los mockups, antes de Nimbus
             try {
                 UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel");   // aspecto más moderno
             } catch (ReflectiveOperationException | UnsupportedLookAndFeelException e) {
