@@ -12,6 +12,8 @@ import java.util.List;
 public class CostoService {
     private static final BigDecimal CIEN = new BigDecimal("100");
 
+    private final CatalogoService catalogos = new CatalogoService();
+
     public static BigDecimal valorDescuento(BigDecimal costo, BigDecimal porcentaje) {
         return costo.multiply(porcentaje).divide(CIEN, 2, RoundingMode.HALF_UP);
     }
@@ -30,10 +32,10 @@ public class CostoService {
 
     /** Costo de la consulta para un paciente: el descuento solo aplica si su convenio está vigente hoy. */
     public DetalleCosto calcular(int idTipoConsulta, int idPaciente) throws SQLException {
-        // DATOS DE MENTIRA: consulta especializada de $80.000 con convenio del 15 %.
-        // Real: leer costo_base del tipo y el porcentaje del convenio vigente con los DAO de catálogos.
-        BigDecimal base = new BigDecimal("80000");
-        BigDecimal porcentaje = new BigDecimal("15");
+        BigDecimal base = catalogos.costoDe(idTipoConsulta);
+        // DATOS DE MENTIRA: el paciente 2 (Carlos Andrés Pérez) tiene el Plan Empresarial Ejemplo, 15 %.
+        // Real: leer el porcentaje del convenio vigente del paciente para ese tipo de consulta (consulta de Kevin).
+        BigDecimal porcentaje = idPaciente == 2 && idTipoConsulta <= 2 ? new BigDecimal("15") : BigDecimal.ZERO;
         BigDecimal descuento = valorDescuento(base, porcentaje);
         return new DetalleCosto(base, porcentaje, descuento, base.subtract(descuento));
     }
