@@ -1,5 +1,6 @@
 package servicio;
 
+import dao.ReporteDAO;
 import modelo.TablaReporte;
 import modelo.TipoReporte;
 
@@ -12,9 +13,25 @@ import java.util.Map;
  * "desde", "hasta" (LocalDate), "documento" (String), "idEspecialidad" (Integer), "anio", "mes", "limite" (Integer).
  */
 public class ReporteService {
+    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private final ReporteDAO reporteDAO = new ReporteDAO();
 
     public TablaReporte ejecutar(TipoReporte tipo, Map<String, Object> filtros) throws SQLException {
-        // DATOS DE MENTIRA: se reemplaza por ReporteDAO, que consulta las vistas de Kevin. Los filtros aún no se aplican.
+        if (!DATOS_DE_MENTIRA) {
+            Map<String, Object> f = filtros;
+            Object[] parametros = switch (tipo) {              // en el orden de cada ficha de ReporteDAO
+                case SERVICIOS_DISPONIBLES -> new Object[]{f.get("idEspecialidad")};
+                case CITAS_PACIENTE -> new Object[]{f.get("documento"), f.get("desde"), f.get("hasta")};
+                case INGRESOS_MENSUALES -> new Object[]{f.get("anio"), f.get("mes")};
+                case OCUPACION_MEDICOS, TASA_CANCELACION ->
+                        new Object[]{f.get("desde"), f.get("hasta"), f.get("idEspecialidad")};
+                case SERVICIOS_MAS_SOLICITADOS -> new Object[]{f.get("desde"), f.get("hasta"), f.get("limite")};
+                case DEUDAS_PENDIENTES -> new Object[]{};
+            };
+            return reporteDAO.consultar(tipo, parametros);
+        }
+        // DATOS DE MENTIRA: tablas fijas; los filtros no se aplican.
         return switch (tipo) {
             case SERVICIOS_DISPONIBLES -> new TablaReporte(
                     List.of("Tipo", "Nombre", "Detalle", "Precio"),

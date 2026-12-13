@@ -86,7 +86,13 @@ salud-vital/
 
 ## 4. Datos de mentira (stubs)
 
-Los servicios de `src/servicio` ya tienen sus firmas definitivas (contrato 3) pero devuelven datos fijos, para que las pantallas se construyan sin esperar la base. Cuando Kevin entrega una consulta, Miguel la pega en el DAO y cambia solo el interior del método. Los servicios con interruptor `DATOS_DE_MENTIRA` (`UsuarioService`, `PacienteService`) se pasan a la base cambiándolo a `false`.
+Los servicios de `src/servicio` ya tienen sus firmas definitivas (contrato 3) pero devuelven datos fijos, para que las pantallas se construyan sin esperar la base. Cuando Kevin entrega una consulta, Miguel la pega en el DAO y cambia solo el interior del método. Los servicios con interruptor `DATOS_DE_MENTIRA` (`UsuarioService`, `PacienteService`, `CitaService`, `FacturaService`, `ReporteService`) se pasan a la base cambiándolo a `false`.
+
+Para adaptar un DAO a lo que entregue el equipo:
+
+1. Pegar la consulta de Kevin en su constante `SQL_...` (cada una tiene encima su ficha: parámetros en orden y columnas que devuelve).
+2. Si la consulta devuelve otros nombres de columna o pide los parámetros en otro orden, se cambia solo el `rs.get...("columna")` o el `ps.set...(n, ...)` de ese método.
+3. Las transacciones ya están armadas en `CitaService.agendar` y `FacturaService.generarFactura` (`setAutoCommit(false)`, `commit`, `rollback`); los demás servicios que escriban en varias tablas siguen ese mismo molde.
 
 ## 5. Reglas
 

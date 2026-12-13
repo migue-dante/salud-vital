@@ -1,0 +1,114 @@
+package dao;
+
+import config.ConexionBD;
+import modelo.CitaNueva;
+import modelo.CitaResumen;
+import modelo.EstadoCita;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Acceso a la tabla cita. El SQL lo entrega Kevin (catálogo de consultas).
+ * Los métodos que reciben un Connection se usan dentro de una transacción del servicio:
+ * no abren ni cierran la conexión, para que todo quede en el mismo commit o rollback.
+ */
+public class CitaDAO {
+
+    // Ficha -> ID: SQL_CITA_CHOQUE | Parámetros: 1) id del médico (int) 2) fecha (LocalDate) 3) hora (LocalTime)
+    //          Devuelve: cantidad (citas activas de ese médico en esa fecha y hora)
+    private static final String SQL_CITA_CHOQUE = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_CITA_INSERTAR | Parámetros: 1) id del paciente 2) id del médico 3) id del tipo de consulta
+    //          4) id de la recepcionista 5) fecha (LocalDate) 6) hora (LocalTime)
+    //          Hace: crea la cita en estado 'programada'. El id_cita generado lo pide Java (ver insertar).
+    private static final String SQL_CITA_INSERTAR = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_CITA_CANCELAR | Parámetros: 1) motivo (String) 2) id de la cita (int)
+    //          Hace: pasa a 'cancelada' solo si está 'programada', con la fecha de cancelación.
+    //          Devuelve: filas afectadas (1 si se canceló, 0 si no estaba programada)
+    private static final String SQL_CITA_CANCELAR = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_CITA_LISTAR_DIA | Parámetros: 1) fecha (LocalDate)
+    //          Devuelve: id_cita, hora_programada, paciente, medico, tipo_consulta, estado (ordenadas por hora)
+    private static final String SQL_CITA_LISTAR_DIA = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    /** true si el médico ya tiene una cita activa a esa hora (HU-06 caso 2). Va dentro de la transacción. */
+    public boolean existeChoque(Connection con, int idMedico, LocalDate fecha, LocalTime hora) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(SQL_CITA_CHOQUE)) {
+            ps.setInt(1, idMedico);
+            ps.setObject(2, fecha);                 // LocalDate entra directo a una columna DATE
+            ps.setObject(3, hora);                  // LocalTime entra directo a una columna TIME
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt("cantidad") > 0;
+            }
+        }
+    }
+
+    /** Crea la cita y devuelve su id. Va dentro de la transacción. */
+    public int insertar(Connection con, CitaNueva c, int idRecepcionista) throws SQLException {
+        // Con el arreglo {"id_cita"}, PostgreSQL devuelve la llave que generó (no hay que escribir nada más en el SQL)
+        try (PreparedStatement ps = con.prepareStatement(SQL_CITA_INSERTAR, new String[]{"id_cita"})) {
+            ps.setInt(1, c.idPaciente());
+            ps.setInt(2, c.idMedico());
+            ps.setInt(3, c.idTipoConsulta());
+            ps.setInt(4, idRecepcionista);
+            ps.setObject(5, c.fecha());
+            ps.setObject(6, c.hora());
+            ps.executeUpdate();
+            try (ResultSet llaves = ps.getGeneratedKeys()) {
+                llaves.next();
+                return llaves.getInt(1);
+            }
+        }
+    }
+
+    /** Devuelve las filas afectadas: 0 quiere decir que la cita ya no estaba programada (HU-07 caso 2). */
+    public int cancelar(int idCita, String motivo) throws SQLException {
+        try (Connection con = ConexionBD.getConnection();
+             PreparedStatement ps = con.prepareStatement(SQL_CITA_CANCELAR)) {
+            ps.setString(1, motivo);
+            ps.setInt(2, idCita);
+            return ps.executeUpdate();
+        }
+    }
+
+    public List<CitaResumen> delDia(LocalDate fecha) throws SQLException {
+        List<CitaResumen> lista = new ArrayList<>();
+        try (Connection con = ConexionBD.getConnection();
+             PreparedStatement ps = con.prepareStatement(SQL_CITA_LISTAR_DIA)) {
+            ps.setObject(1, fecha);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(mapear(rs));
+                }
+            }
+        }
+        return lista;
+    }
+
+    private CitaResumen mapear(ResultSet rs) throws SQLException {
+        return new CitaResumen(
+                rs.getInt("id_cita"),
+                rs.getObject("hora_programada", LocalTime.class),
+                rs.getString("paciente"),
+                rs.getString("medico"),
+                rs.getString("tipo_consulta"),
+                EstadoCita.desdeBD(rs.getString("estado")));   // 'no asistio' -> NO_ASISTIO
+    }
+}
