@@ -1,10 +1,15 @@
 package servicio;
 
+import config.ConexionBD;
+import dao.CitaDAO;
 import modelo.CitaNueva;
 import modelo.CitaResumen;
 import modelo.EstadoCita;
 
+import seguridad.Sesion;
+
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -12,10 +17,32 @@ import java.util.List;
 
 /** Contrato 3: citas (HU-06 a HU-08). */
 public class CitaService {
+    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
 
-    /** Agenda la cita. Real: valida horario del médico y choque (SQL_CITA_CHOQUE) dentro de una transacción. */
+    private final CitaDAO citaDAO = new CitaDAO();
+
+    /**
+     * Agenda la cita en una transacción: revisar el choque y crear la cita van juntos,
+     * para que nadie más agende al médico a esa hora entre los dos pasos (HU-06 caso 2).
+     */
     public int agendar(CitaNueva c) throws SQLException {
-        return 100;
+        if (DATOS_DE_MENTIRA) {
+            return 100;
+        }
+        try (Connection con = ConexionBD.getConnection()) {
+            con.setAutoCommit(false);                          // empieza la transacción (BEGIN)
+            try {
+                if (citaDAO.existeChoque(con, c.idMedico(), c.fecha(), c.hora())) {
+                    throw new IllegalArgumentException("El médico ya tiene una cita a esa hora. Elija otra hora.");
+                }
+                int idCita = citaDAO.insertar(con, c, Sesion.getIdEmpleado());   // la recepcionista que agenda
+                con.commit();                                  // todo bien: queda guardada (COMMIT)
+                return idCita;
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();                                // algo falló: no queda nada a medias (ROLLBACK)
+                throw e;
+            }
+        }
     }
 
     /** Valor que el paciente debe en facturas pendientes; mayor que 0 dispara la alerta al agendar (HU-06 caso 3). */
@@ -28,7 +55,9 @@ public class CitaService {
     }
 
     public List<CitaResumen> citasDelDia(LocalDate fecha) throws SQLException {
-        // DATOS DE MENTIRA: se reemplaza por CitaDAO cuando Kevin entregue SQL_CITA_LISTAR_DIA.
+        if (!DATOS_DE_MENTIRA) {
+            return citaDAO.delDia(fecha);
+        }
         return List.of(
                 new CitaResumen(100, LocalTime.of(8, 0), "Ana María Torres Ruiz",
                         "Jorge Iván Rendón Castro", "Consulta general", EstadoCita.PROGRAMADA),
@@ -47,7 +76,9 @@ public class CitaService {
         if (motivo == null || motivo.isBlank()) {
             throw new IllegalArgumentException("Escriba el motivo de la cancelación.");
         }
-        // Real: SQL_CITA_CANCELAR; si executeUpdate devuelve 0, la cita no estaba programada.
+        if (!DATOS_DE_MENTIRA && citaDAO.cancelar(idCita, motivo.trim()) == 0) {
+            throw new IllegalArgumentException("Solo se puede cancelar una cita programada.");   // HU-07 caso 2
+        }
     }
 
     /** Registra la llegada: la cita pasa a "en curso" y se crea la atención, en una transacción. Devuelve el id de la atención. */

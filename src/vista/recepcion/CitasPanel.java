@@ -14,10 +14,10 @@ import servicio.CostoService;
 import servicio.MedicoService;
 import servicio.PacienteService;
 import util.Formato;
-import util.Validador;
 import vista.comun.Aviso;
 import vista.comun.Boton;
 import vista.comun.BotonHora;
+import vista.comun.CampoFecha;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
 import vista.comun.SegundoPlano;
@@ -65,7 +65,7 @@ public class CitasPanel extends Pantalla {
     private final JLabel lblPaciente = Estilos.ayuda("Busque al paciente por su documento.");
     private final Aviso avisoDeuda = new Aviso();
     private final JComboBox<ItemCatalogo> cboEspecialidad = new JComboBox<>();
-    private final JTextField txtFecha = new JTextField(LocalDate.now().plusDays(1).toString());
+    private final CampoFecha txtFecha = new CampoFecha(LocalDate.now().plusDays(1));
     private final JComboBox<String> cboMedico = new JComboBox<>();
     private final JComboBox<ItemCatalogo> cboTipo = new JComboBox<>();
     private final JPanel panelHoras = new JPanel(new GridLayout(0, 4, 6, 6));
@@ -75,7 +75,7 @@ public class CitasPanel extends Pantalla {
     private final Boton btnAgendar = Boton.primario("Agendar cita");
 
     // Citas del día
-    private final JTextField txtDia = new JTextField(LocalDate.now().toString());
+    private final CampoFecha txtDia = new CampoFecha(LocalDate.now());
     private final DefaultTableModel modelo =
             TablaHelper.modeloSoloLectura("Hora", "Paciente", "Médico", "Tipo de consulta", "Estado");
     private final JTable tabla = TablaHelper.tabla(modelo);
@@ -118,7 +118,9 @@ public class CitasPanel extends Pantalla {
     public void prellenar(ItemCatalogo especialidad, FranjaLibre franja) {
         pendiente = franja;
         especialidadPendiente = especialidad;
-        txtFecha.setText(franja.fecha().toString());
+        llenando = true;                                   // que el cambio de fecha no recargue todavía
+        txtFecha.setFecha(franja.fecha());
+        llenando = false;
         if (cboEspecialidad.getItemCount() > 0) {          // si aún no hay especialidades, se aplica al cargarlas
             aplicarEspecialidadPendiente();
         }
@@ -154,7 +156,11 @@ public class CitasPanel extends Pantalla {
                 cargarMedicos();
             }
         });
-        txtFecha.addActionListener(e -> cargarMedicos());
+        txtFecha.alCambiar(() -> {
+            if (!llenando) {
+                cargarMedicos();
+            }
+        });
         cboMedico.addActionListener(e -> {
             if (!llenando) {
                 pintarHoras();
@@ -187,7 +193,7 @@ public class CitasPanel extends Pantalla {
         tarjeta.add(Box.createVerticalStrut(8));
         tarjeta.add(Estilos.rejilla(2,
                 Estilos.campo("Especialidad", cboEspecialidad),
-                Estilos.campo("Fecha (AAAA-MM-DD)", txtFecha)));
+                Estilos.campo("Fecha", txtFecha)));
         tarjeta.add(Box.createVerticalStrut(10));
         tarjeta.add(Estilos.campo("Médico", cboMedico));
         tarjeta.add(Box.createVerticalStrut(10));
@@ -208,8 +214,7 @@ public class CitasPanel extends Pantalla {
     private JComponent armarDia() {
         Boton btnVer = Boton.oscuro("Ver");
         btnVer.addActionListener(e -> cargarDia());
-        txtDia.addActionListener(e -> cargarDia());
-        txtDia.setColumns(10);
+        txtDia.alCambiar(this::cargarDia);
         JPanel filtro = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         filtro.setOpaque(false);
         filtro.add(Estilos.etiqueta("Día", Font.BOLD, 12f, Estilos.TEXTO));
@@ -285,8 +290,8 @@ public class CitasPanel extends Pantalla {
     /** Médicos de la especialidad con horas libres en esa fecha (el mismo servicio de Disponibilidad). */
     private void cargarMedicos() {
         ItemCatalogo esp = (ItemCatalogo) cboEspecialidad.getSelectedItem();
-        LocalDate fecha = Validador.fecha(txtFecha.getText());
-        if (esp == null || fecha == null) {
+        LocalDate fecha = txtFecha.getFecha();
+        if (esp == null) {
             return;
         }
         SegundoPlano.ejecutar(this, () -> medicos.disponibles(esp.id(), fecha), franjas -> {
@@ -376,11 +381,7 @@ public class CitasPanel extends Pantalla {
     // ---------- Citas del día ----------
 
     private void cargarDia() {
-        LocalDate dia = Validador.fecha(txtDia.getText());
-        if (dia == null) {
-            avisoDia.error("Escriba un día válido (AAAA-MM-DD).");
-            return;
-        }
+        LocalDate dia = txtDia.getFecha();
         SegundoPlano.ejecutar(this, () -> citas.citasDelDia(dia), lista -> {
             citasDelDia = new ArrayList<>(lista);
             pintarDia();
@@ -408,7 +409,7 @@ public class CitasPanel extends Pantalla {
     /** Los botones siguen las transiciones permitidas de EstadoCita (puedePasarA). */
     private void actualizarBotones() {
         CitaResumen c = citaElegida();
-        boolean esHoy = LocalDate.now().equals(Validador.fecha(txtDia.getText()));
+        boolean esHoy = LocalDate.now().equals(txtDia.getFecha());
         btnLlegada.setEnabled(c != null && esHoy && c.estado().puedePasarA(EstadoCita.EN_CURSO));   // HU-08 caso 1
         btnNoAsistio.setEnabled(c != null && c.estado().puedePasarA(EstadoCita.NO_ASISTIO));
         btnCancelar.setEnabled(c != null && c.estado().puedePasarA(EstadoCita.CANCELADA));      // HU-07 caso 2
@@ -432,7 +433,7 @@ public class CitasPanel extends Pantalla {
 
     private void marcarNoAsistio() {
         CitaResumen c = citaElegida();
-        if (c.hora().isAfter(LocalTime.now()) && LocalDate.now().equals(Validador.fecha(txtDia.getText()))) {
+        if (c.hora().isAfter(LocalTime.now()) && LocalDate.now().equals(txtDia.getFecha())) {
             avisoDia.alerta("La hora de la cita todavía no ha pasado.");       // HU-08 caso 3
             return;
         }

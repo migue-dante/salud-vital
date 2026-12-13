@@ -12,6 +12,7 @@ import util.MensajesBD;
 import util.Validador;
 import vista.comun.Aviso;
 import vista.comun.Boton;
+import vista.comun.CampoFecha;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
 import vista.comun.Segmentado;
@@ -73,7 +74,7 @@ public class PacientesPanel extends Pantalla {
     private final JPanel panelCategoria = new JPanel(tarjetasCategoria);
     private final JComboBox<ItemCatalogo> cboAseguradora = new JComboBox<>();
     private final JTextField txtNumAfiliacion = new JTextField();
-    private final JTextField txtFechaAfiliacion = new JTextField();
+    private final CampoFecha txtFechaAfiliacion = new CampoFecha(LocalDate.now());
     private final JComboBox<ConvenioResumen> cboConvenio = new JComboBox<>();
 
     // Formulario: codeudor opcional (HU-05 caso 5)
@@ -121,8 +122,7 @@ public class PacientesPanel extends Pantalla {
     }
 
     private JComponent armarFormulario() {
-        txtNacimiento.setToolTipText("Formato AAAA-MM-DD, por ejemplo 1998-03-14");
-        txtFechaAfiliacion.setToolTipText("Formato AAAA-MM-DD");
+        txtNacimiento.setToolTipText("Por ejemplo 14/03/1998");
 
         // Una tarjeta por categoría; el Segmentado decide cuál se ve
         panelCategoria.setOpaque(false);
@@ -159,7 +159,7 @@ public class PacientesPanel extends Pantalla {
                 Estilos.campo("Segundo nombre", txtSegundoNombre),
                 Estilos.campo("Primer apellido", txtPrimerApellido),
                 Estilos.campo("Segundo apellido", txtSegundoApellido),
-                Estilos.campo("Nacimiento (AAAA-MM-DD)", txtNacimiento),
+                Estilos.campo("Nacimiento (DD/MM/AAAA)", txtNacimiento),
                 Estilos.campo("Sexo", cboSexo),
                 Estilos.campo("Teléfonos (separados por coma)", txtTelefonos),
                 Estilos.campo("Correo", txtCorreo)));
@@ -278,15 +278,14 @@ public class PacientesPanel extends Pantalla {
         }
         LocalDate nacimiento = Validador.fecha(txtNacimiento.getText());
         if (nacimiento == null || nacimiento.isAfter(LocalDate.now())) {
-            return "Escriba una fecha de nacimiento válida (AAAA-MM-DD) que no sea futura.";
+            return "Escriba una fecha de nacimiento válida (DD/MM/AAAA) que no sea futura.";
         }
         if (!Validador.vacio(txtCorreo.getText()) && !Validador.correoValido(txtCorreo.getText().trim())) {
             return "El correo no tiene un formato válido.";
         }
         switch (segCategoria.getSeleccion()) {
             case 0 -> {                                                      // afiliado (HU-05 caso 1)
-                if (cboAseguradora.getSelectedItem() == null || Validador.vacio(txtNumAfiliacion.getText())
-                        || Validador.fecha(txtFechaAfiliacion.getText()) == null) {
+                if (cboAseguradora.getSelectedItem() == null || Validador.vacio(txtNumAfiliacion.getText())) {
                     return "Un afiliado necesita aseguradora, número y fecha de afiliación.";
                 }
             }
@@ -318,7 +317,7 @@ public class PacientesPanel extends Pantalla {
                 telefonos, segCategoria.getTextoSeleccionado().toLowerCase(),
                 categoria == 0 && aseguradora != null ? aseguradora.id() : null,
                 categoria == 0 ? txtNumAfiliacion.getText().trim() : null,
-                categoria == 0 ? Validador.fecha(txtFechaAfiliacion.getText()) : null,
+                categoria == 0 ? txtFechaAfiliacion.getFecha() : null,
                 categoria == 2 && convenio != null ? convenio.idConvenio() : null,
                 codeudor == null ? null : codeudor.idPersona());
     }
@@ -336,9 +335,10 @@ public class PacientesPanel extends Pantalla {
     private void limpiarCampos() {
         for (JTextField t : new JTextField[]{txtDocumento, txtPrimerNombre, txtSegundoNombre, txtPrimerApellido,
                 txtSegundoApellido, txtNacimiento, txtTelefonos, txtCorreo, txtCalle, txtBarrio,
-                txtNumAfiliacion, txtFechaAfiliacion, txtCodeudor}) {
+                txtNumAfiliacion, txtCodeudor}) {
             t.setText("");
         }
+        txtFechaAfiliacion.setFecha(LocalDate.now());
         txtCiudad.setText("Tuluá");
         codeudor = null;
         lblCodeudor.setText("Opcional. Debe ser otro paciente ya registrado.");

@@ -6,9 +6,9 @@ import modelo.ItemCatalogo;
 import servicio.CatalogoService;
 import servicio.MedicoService;
 import util.Formato;
-import util.Validador;
 import vista.comun.Boton;
 import vista.comun.BotonHora;
+import vista.comun.CampoFecha;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
 import vista.comun.SegundoPlano;
@@ -22,7 +22,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextField;
 import javax.swing.JToggleButton;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -48,7 +47,7 @@ public class DisponibilidadPanel extends Pantalla {
     private ItemCatalogo especialidadConsultada;
 
     private final JComboBox<ItemCatalogo> cboEspecialidad = new JComboBox<>();
-    private final JTextField txtFecha = new JTextField(LocalDate.now().plusDays(1).toString());
+    private final CampoFecha txtFecha = new CampoFecha(LocalDate.now().plusDays(1));
     private final Boton btnConsultar = Boton.oscuro("Consultar");
     private final JLabel lblResumen = Estilos.etiqueta(" ", Font.BOLD, 13f, Estilos.TEXTO);
     private final JPanel listaMedicos = new JPanel();
@@ -86,7 +85,7 @@ public class DisponibilidadPanel extends Pantalla {
         filtros.setBorder(Estilos.bordeTarjeta(16));
         JPanel campos = Estilos.rejilla(2,
                 Estilos.campo("Especialidad", cboEspecialidad),
-                Estilos.campo("Fecha (AAAA-MM-DD)", txtFecha));
+                Estilos.campo("Fecha", txtFecha));
         JPanel boton = new JPanel(new BorderLayout());
         boton.setOpaque(false);
         boton.add(btnConsultar, BorderLayout.SOUTH);
@@ -140,9 +139,9 @@ public class DisponibilidadPanel extends Pantalla {
 
     private void consultar() {
         ItemCatalogo especialidad = (ItemCatalogo) cboEspecialidad.getSelectedItem();
-        LocalDate fecha = Validador.fecha(txtFecha.getText());
-        if (especialidad == null || fecha == null) {
-            lblResumen.setText("Elija una especialidad y escriba una fecha válida (AAAA-MM-DD).");
+        LocalDate fecha = txtFecha.getFecha();
+        if (especialidad == null) {
+            lblResumen.setText("Elija una especialidad.");
             return;
         }
         btnConsultar.setEnabled(false);
