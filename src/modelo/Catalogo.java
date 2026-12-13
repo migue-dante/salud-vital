@@ -2,15 +2,26 @@ package modelo;
 
 /** Los catálogos que administra el perfil administrador. */
 public enum Catalogo {
-    ESPECIALIDAD("Especialidades"),
-    ASEGURADORA("Aseguradoras"),
-    EMPRESA("Empresas"),
-    TIPO_CONSULTA("Tipos de consulta"),
-    SERVICIO_ADICIONAL("Servicios adicionales");
+    ESPECIALIDAD("Especialidades", "Descripción"),
+    ASEGURADORA("Aseguradoras", "NIT"),
+    EMPRESA("Empresas", "NIT"),
+    TIPO_CONSULTA("Tipos de consulta", "Costo base"),
+    SERVICIO_ADICIONAL("Servicios adicionales", "Precio");
 
     private final String titulo;
+    private final String detalle;     // qué significa la columna "detalle" en este catálogo
 
-    Catalogo(String titulo) { this.titulo = titulo; }
+    Catalogo(String titulo, String detalle) {
+        this.titulo = titulo;
+        this.detalle = detalle;
+    }
 
     public String titulo() { return titulo; }
+
+    public String detalle() { return detalle; }
+
+    /** true si el detalle es dinero (se valida como valor mayor o igual a 0). */
+    public boolean detalleEsDinero() {
+        return this == TIPO_CONSULTA || this == SERVICIO_ADICIONAL;
+    }
 }

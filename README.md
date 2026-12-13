@@ -71,7 +71,7 @@ java -cp "bin:lib/*" app.Main
 ```text
 salud-vital/
 ├── bd/            SQL escrito a mano por el equipo + ESQUEMA.md (contrato 1) + CATALOGO.md (contrato 2)
-├── docs/          MER, mockups, PDF, manual
+├── docs/          MER, mockups, PDF, manual; PANTALLAS.md y capturas de las 13 pantallas
 ├── lib/           driver pgJDBC
 └── src/
     ├── app/       Main y PruebaConexion
@@ -80,8 +80,8 @@ salud-vital/
     ├── modelo/    clases de datos (records) y enums
     ├── dao/       una clase por tema; el SQL va en constantes /* SQL DEL EQUIPO */
     ├── servicio/  contrato 3: los métodos que llaman las pantallas
-    ├── util/      MensajesBD, Validador
-    └── vista/     LoginFrame, MainFrame y las pantallas por perfil
+    ├── util/      MensajesBD, Validador, Formato (pesos y fechas)
+    └── vista/     LoginFrame, MainFrame, las pantallas por perfil y comun/ (estilos del mockup)
 ```
 
 ## 4. Datos de mentira (stubs)

@@ -18,9 +18,13 @@ public class CitaService {
         return 100;
     }
 
-    /** Valor que el paciente debe en facturas pendientes; mayor que 0 dispara la alerta al agendar. */
+    /** Valor que el paciente debe en facturas pendientes; mayor que 0 dispara la alerta al agendar (HU-06 caso 3). */
     public BigDecimal deudaPendiente(int idPaciente) throws SQLException {
-        return idPaciente == 2 ? new BigDecimal("45000") : BigDecimal.ZERO;   // DATOS DE MENTIRA
+        return switch (idPaciente) {                                   // DATOS DE MENTIRA
+            case 1 -> new BigDecimal("36000");
+            case 2 -> new BigDecimal("45000");
+            default -> BigDecimal.ZERO;
+        };
     }
 
     public List<CitaResumen> citasDelDia(LocalDate fecha) throws SQLException {
@@ -29,16 +33,30 @@ public class CitaService {
                 new CitaResumen(100, LocalTime.of(8, 0), "Ana María Torres Ruiz",
                         "Jorge Iván Rendón Castro", "Consulta general", EstadoCita.PROGRAMADA),
                 new CitaResumen(101, LocalTime.of(9, 30), "Carlos Andrés Pérez Gómez",
-                        "Paola Andrea Vélez Ríos", "Consulta especializada", EstadoCita.EN_CURSO));
+                        "Paola Andrea Vélez Ríos", "Consulta especializada", EstadoCita.EN_CURSO),
+                new CitaResumen(102, LocalTime.of(10, 0), "Laura Sofía Mejía Díaz",
+                        "Jorge Iván Rendón Castro", "Consulta general", EstadoCita.FINALIZADA),
+                new CitaResumen(103, LocalTime.of(11, 0), "Andrés Felipe Torres Lozano",
+                        "Paola Andrea Vélez Ríos", "Consulta especializada", EstadoCita.CANCELADA),
+                new CitaResumen(104, LocalTime.of(14, 0), "María Elena Torres Cifuentes",
+                        "Jorge Iván Rendón Castro", "Consulta general", EstadoCita.PROGRAMADA));
     }
 
-    /** Cancela una cita programada con su motivo (HU-07). */
+    /** Cancela una cita programada con su motivo y la fecha de hoy (HU-07). */
     public void cancelar(int idCita, String motivo) throws SQLException {
+        if (motivo == null || motivo.isBlank()) {
+            throw new IllegalArgumentException("Escriba el motivo de la cancelación.");
+        }
         // Real: SQL_CITA_CANCELAR; si executeUpdate devuelve 0, la cita no estaba programada.
     }
 
     /** Registra la llegada: la cita pasa a "en curso" y se crea la atención, en una transacción. Devuelve el id de la atención. */
     public int registrarLlegada(int idCita) throws SQLException {
         return 1;
+    }
+
+    /** La hora pasó y el paciente no llegó: la cita pasa a "no asistio" (HU-08 caso 3). */
+    public void marcarNoAsistio(int idCita) throws SQLException {
+        // Real: cambiar el estado solo si la cita sigue programada (consulta de Kevin).
     }
 }
