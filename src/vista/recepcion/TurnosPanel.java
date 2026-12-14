@@ -10,7 +10,9 @@ import servicio.CatalogoService;
 import servicio.PacienteService;
 import servicio.TurnoService;
 import util.Formato;
+import vista.comun.Accion;
 import vista.comun.Aviso;
+import vista.comun.DosLineas;
 import vista.comun.Boton;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
@@ -56,11 +58,10 @@ public class TurnosPanel extends Pantalla {
     private final Aviso aviso = new Aviso();
     private final Boton btnAsignar = Boton.primario("Asignar turno");
 
+    // Como el mockup: la hora de llegada y el tipo van debajo del paciente, y las acciones en cada fila.
     private final DefaultTableModel modelo =
-            TablaHelper.modeloSoloLectura("N.º", "Paciente", "Médico", "Tipo", "Llegó", "Estado");
+            TablaHelper.modeloConAcciones("N.º", "Paciente", "Médico", "Estado", "Acciones");
     private final JTable tabla = TablaHelper.tabla(modelo);
-    private final Boton btnPasar = Boton.primario("Pasar a consulta");
-    private final Boton btnCancelar = Boton.secundario("Cancelar turno");
     private final JLabel lblConteo = Estilos.etiqueta(" ", Font.PLAIN, 13f, Estilos.TEXTO_SUAVE);
     private final Aviso avisoLista = new Aviso();
 
@@ -143,31 +144,24 @@ public class TurnosPanel extends Pantalla {
     }
 
     private JComponent armarLista() {
-        TablaHelper.columnaChip(tabla, 5);
-        TablaHelper.anchos(tabla, 4, 28, 24, 24, 6, 14);
-        TablaHelper.minimo(tabla, 0, 46);
-        TablaHelper.minimo(tabla, 4, 62);
-        tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
-        btnPasar.addActionListener(e -> pasarAConsulta());
-        btnCancelar.addActionListener(e -> cancelar());
-        actualizarBotones();
+        TablaHelper.columnaDestacada(tabla, 0);
+        TablaHelper.columnaDosLineas(tabla, 1);
+        TablaHelper.columnaChip(tabla, 3);
+        TablaHelper.columnaAcciones(tabla, 4, this::accionesDe);
+        TablaHelper.anchos(tabla, 5, 36, 20, 13, 21);
+        TablaHelper.minimo(tabla, 0, 50);
+        TablaHelper.minimo(tabla, 4, 222);
+        tabla.getColumnModel().getColumn(4).setMaxWidth(222);   // los botones no necesitan más; el resto va a paciente y médico
+        TablaHelper.minimo(tabla, 3, 100);             // "En espera" cabe en menos que el mínimo general de chips
 
         JPanel cabecera = new JPanel(new BorderLayout());
         cabecera.setOpaque(false);
         cabecera.add(Estilos.subtitulo("Turnos de hoy"), BorderLayout.WEST);
         cabecera.add(lblConteo, BorderLayout.EAST);
 
-        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        acciones.setOpaque(false);
-        acciones.setAlignmentX(Component.LEFT_ALIGNMENT);
-        acciones.add(btnPasar);
-        acciones.add(btnCancelar);
-
         JPanel abajo = new JPanel();
         abajo.setLayout(new BoxLayout(abajo, BoxLayout.Y_AXIS));
         abajo.setOpaque(false);
-        abajo.add(acciones);
-        abajo.add(Box.createVerticalStrut(8));
         abajo.add(avisoLista);
         abajo.add(Estilos.ayuda("Al pasar a consulta, el turno queda atendido y se abre la atención sin cita "
                 + "en Atención y caja (HU-09 caso 3)."));
@@ -247,26 +241,27 @@ public class TurnosPanel extends Pantalla {
     }
 
     private void pintarLista() {
+        if (tabla.isEditing()) {
+            tabla.getCellEditor().cancelCellEditing();
+        }
         modelo.setRowCount(0);
         for (TurnoResumen t : lista) {
-            modelo.addRow(new Object[]{t.numTurno(), t.paciente(), t.medico(), t.tipoConsulta(),
-                    Formato.hora(t.horaAsignacion()), t.estado()});
+            String detalle = "Llegó " + Formato.hora(t.horaAsignacion()) + " · " + t.tipoConsulta().toLowerCase();
+            modelo.addRow(new Object[]{t.numTurno(), new DosLineas(t.paciente(), detalle),
+                    Formato.nombreCorto(t.medico()), t.estado(), ""});
         }
         long enEspera = lista.stream().filter(t -> t.estado().equals("en espera")).count();
         lblConteo.setText(Formato.fecha(LocalDate.now()) + " · " + enEspera + " en espera");
-        actualizarBotones();
     }
 
-    private TurnoResumen turnoElegido() {
-        int fila = TablaHelper.filaModelo(tabla);
-        return fila < 0 ? null : lista.get(fila);
-    }
-
-    private void actualizarBotones() {
-        TurnoResumen t = turnoElegido();
-        boolean enEspera = t != null && t.estado().equals("en espera");
-        btnPasar.setEnabled(enEspera);
-        btnCancelar.setEnabled(enEspera);
+    /** Solo un turno "en espera" se puede pasar a consulta o cancelar; los demás muestran "—". */
+    private List<Accion> accionesDe(int fila) {
+        TurnoResumen t = lista.get(fila);
+        if (!t.estado().equals("en espera")) {
+            return List.of();
+        }
+        return List.of(Accion.primaria("Pasar a consulta", () -> pasarAConsulta(t)),
+                Accion.secundaria("Cancelar", () -> cancelar(t)));
     }
 
     private void cambiarEstado(TurnoResumen t, String estado) {
@@ -275,16 +270,14 @@ public class TurnosPanel extends Pantalla {
         pintarLista();
     }
 
-    private void pasarAConsulta() {
-        TurnoResumen t = turnoElegido();
+    private void pasarAConsulta(TurnoResumen t) {
         SegundoPlano.ejecutar(this, () -> turnos.iniciarAtencion(t.idTurno()), idAtencion -> {
             cambiarEstado(t, "atendido");
             irAAtencion.run();                          // la atención nueva se ve en Atención y caja
         });
     }
 
-    private void cancelar() {
-        TurnoResumen t = turnoElegido();
+    private void cancelar(TurnoResumen t) {
         SegundoPlano.ejecutar(this, () -> {
             turnos.cancelar(t.idTurno());
             return null;

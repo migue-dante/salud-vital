@@ -13,6 +13,7 @@ import servicio.PacienteService;
 import util.Formato;
 import vista.comun.Aviso;
 import vista.comun.Boton;
+import vista.comun.DosLineas;
 import vista.comun.Chip;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
@@ -85,8 +86,9 @@ public class CostosPanel extends Pantalla {
         JTable tablaTipos = TablaHelper.tabla(modeloTipos);
         TablaHelper.columnaDerecha(tablaTipos, 1);
         JTable tablaConvenios = TablaHelper.tabla(modeloConvenios);
+        TablaHelper.columnaDosLineas(tablaConvenios, 0);   // nombre del convenio y, debajo, la empresa
         TablaHelper.columnaChip(tablaConvenios, 4);
-        TablaHelper.anchos(tablaConvenios, 27, 14, 25, 16, 18);
+        TablaHelper.anchos(tablaConvenios, 34, 11, 22, 15, 18);
         TablaHelper.minimo(tablaConvenios, 1, 84);
         TablaHelper.minimo(tablaConvenios, 3, 88);
 
@@ -191,7 +193,7 @@ public class CostosPanel extends Pantalla {
                         .distinct().collect(Collectors.joining(", "));
                 String aplica = ds.size() == tipos.size() ? "Todas" : ds.stream()
                         .map(DescuentoConvenio::tipoConsulta).collect(Collectors.joining(", "));
-                filasConvenios.add(new Object[]{c.nombre(), porcentajes, aplica,
+                filasConvenios.add(new Object[]{new DosLineas(c.nombre(), c.empresa()), porcentajes, aplica,
                         Formato.fecha(c.fechaFin()), c.estado(hoy)});
             }
             return new Object[]{tipos, filasConvenios};

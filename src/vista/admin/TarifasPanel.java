@@ -8,6 +8,7 @@ import util.Validador;
 import vista.comun.Aviso;
 import vista.comun.Boton;
 import vista.comun.Estilos;
+import vista.comun.FilaTarjeta;
 import vista.comun.Pantalla;
 import vista.comun.SegundoPlano;
 import vista.comun.TablaHelper;
@@ -31,7 +32,8 @@ import java.util.List;
 public class TarifasPanel extends Pantalla {
     private final CatalogoService servicio = new CatalogoService();
 
-    private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura("Tipo de consulta", "Costo vigente");
+    // Como el mockup: lista de tarjetas (nombre a la izquierda, costo vigente a la derecha), no una tabla
+    private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura("Tipo de consulta");
     private final JTable tabla = TablaHelper.tabla(modelo);
     private List<ItemCatalogo> tipos = new ArrayList<>();
 
@@ -53,8 +55,7 @@ public class TarifasPanel extends Pantalla {
     }
 
     private JComponent armarLista() {
-        TablaHelper.columnaDerecha(tabla, 1);
-        TablaHelper.anchos(tabla, 64, 36);
+        TablaHelper.comoTarjetas(tabla);
         tabla.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 elegir();
@@ -108,7 +109,7 @@ public class TarifasPanel extends Pantalla {
             modelo.setRowCount(0);
             for (int i = 0; i < tipos.size(); i++) {
                 ItemCatalogo t = tipos.get(i);
-                modelo.addRow(new Object[]{t.nombre(), Formato.pesos(new BigDecimal(t.detalle()))});
+                modelo.addRow(new Object[]{new FilaTarjeta(t.nombre(), null, Formato.pesos(new BigDecimal(t.detalle())), null)});
                 if (t.id() == elegido) {                               // refresca el costo vigente mostrado
                     actual = t;
                     lblVigente.setText(Formato.pesos(new BigDecimal(t.detalle())));

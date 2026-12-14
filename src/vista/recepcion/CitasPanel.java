@@ -14,10 +14,12 @@ import servicio.CostoService;
 import servicio.MedicoService;
 import servicio.PacienteService;
 import util.Formato;
+import vista.comun.Accion;
 import vista.comun.Aviso;
 import vista.comun.Boton;
 import vista.comun.BotonHora;
 import vista.comun.CampoFecha;
+import vista.comun.DosLineas;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
 import vista.comun.SegundoPlano;
@@ -29,7 +31,6 @@ import javax.swing.ButtonGroup;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -76,13 +77,17 @@ public class CitasPanel extends Pantalla {
 
     // Citas del día
     private final CampoFecha txtDia = new CampoFecha(LocalDate.now());
+    // Como el mockup: el tipo de consulta va debajo del paciente y las acciones van en cada fila.
     private final DefaultTableModel modelo =
-            TablaHelper.modeloSoloLectura("Hora", "Paciente", "Médico", "Tipo de consulta", "Estado");
+            TablaHelper.modeloConAcciones("Hora", "Paciente", "Médico", "Estado", "Acciones");
     private final JTable tabla = TablaHelper.tabla(modelo);
-    private final Boton btnLlegada = Boton.primario("Registrar llegada");
-    private final Boton btnNoAsistio = Boton.secundario("Marcar no asistió");
-    private final Boton btnCancelar = Boton.peligro("Cancelar cita…");
     private final Aviso avisoDia = new Aviso();
+
+    // Tarjeta para cancelar con su motivo, debajo de la tabla (HU-07)
+    private final JPanel tarjetaCancelar = Estilos.tarjetaVertical();
+    private final JLabel lblCancelar = Estilos.etiqueta(" ", Font.BOLD, 15f, new java.awt.Color(0x8C1D18));
+    private final JTextArea txtMotivo = new JTextArea(3, 30);
+    private CitaResumen citaACancelar;
 
     private PacienteResumen paciente;
     private final Map<String, List<FranjaLibre>> franjasPorMedico = new LinkedHashMap<>();
@@ -226,27 +231,19 @@ public class CitasPanel extends Pantalla {
         cabecera.add(Estilos.subtitulo("Citas del día"), BorderLayout.WEST);
         cabecera.add(filtro, BorderLayout.EAST);
 
-        TablaHelper.columnaChip(tabla, 4);
-        TablaHelper.anchos(tabla, 9, 30, 25, 20, 16);
+        TablaHelper.columnaDosLineas(tabla, 1);
+        TablaHelper.columnaChip(tabla, 3);
+        TablaHelper.columnaAcciones(tabla, 4, this::accionesDe);
+        TablaHelper.anchos(tabla, 8, 34, 20, 14, 24);
         TablaHelper.minimo(tabla, 0, 62);
-        tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
+        TablaHelper.minimo(tabla, 4, 150);
 
-        btnLlegada.addActionListener(e -> registrarLlegada());
-        btnNoAsistio.addActionListener(e -> marcarNoAsistio());
-        btnCancelar.addActionListener(e -> cancelar());
-        actualizarBotones();
-
-        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        acciones.setOpaque(false);
-        acciones.add(btnLlegada);
-        acciones.add(btnNoAsistio);
-        acciones.add(btnCancelar);
+        armarCancelar();
 
         JPanel abajo = new JPanel();
         abajo.setLayout(new javax.swing.BoxLayout(abajo, javax.swing.BoxLayout.Y_AXIS));
         abajo.setOpaque(false);
-        acciones.setAlignmentX(Component.LEFT_ALIGNMENT);
-        abajo.add(acciones);
+        abajo.add(tarjetaCancelar);
         abajo.add(Box.createVerticalStrut(8));
         abajo.add(avisoDia);
         abajo.add(Estilos.ayuda("Solo las citas programadas se pueden cancelar, marcar como llegada o como "
@@ -258,6 +255,35 @@ public class CitasPanel extends Pantalla {
         derecha.add(TablaHelper.conScroll(tabla), BorderLayout.CENTER);
         derecha.add(abajo, BorderLayout.SOUTH);
         return derecha;
+    }
+
+    /** Tarjeta con borde rojizo: "Cancelar cita de las 08:00 · paciente", motivo obligatorio, Volver y Confirmar. */
+    private void armarCancelar() {
+        txtMotivo.setLineWrap(true);
+        txtMotivo.setWrapStyleWord(true);
+        JScrollPane scrollMotivo = new JScrollPane(txtMotivo);
+        scrollMotivo.setPreferredSize(new Dimension(200, 64));
+
+        Boton btnVolver = Boton.secundario("Volver");
+        Boton btnConfirmar = Boton.peligro("Confirmar cancelación");
+        btnVolver.addActionListener(e -> cerrarCancelar());
+        btnConfirmar.addActionListener(e -> confirmarCancelacion());
+        JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        botones.setOpaque(false);
+        botones.setAlignmentX(Component.LEFT_ALIGNMENT);
+        botones.add(btnVolver);
+        botones.add(btnConfirmar);
+
+        tarjetaCancelar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new java.awt.Color(0xE2A29C), 1, true),
+                BorderFactory.createEmptyBorder(14, 16, 14, 16)));
+        tarjetaCancelar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        tarjetaCancelar.add(lblCancelar);
+        tarjetaCancelar.add(Box.createVerticalStrut(8));
+        tarjetaCancelar.add(Estilos.campo("Motivo (obligatorio)", scrollMotivo));
+        tarjetaCancelar.add(Box.createVerticalStrut(10));
+        tarjetaCancelar.add(botones);
+        tarjetaCancelar.setVisible(false);
     }
 
     // ---------- Agendar ----------
@@ -389,30 +415,41 @@ public class CitasPanel extends Pantalla {
     }
 
     private void pintarDia() {
+        if (tabla.isEditing()) {
+            tabla.getCellEditor().cancelCellEditing();
+        }
         modelo.setRowCount(0);
         for (CitaResumen c : citasDelDia) {
-            modelo.addRow(new Object[]{Formato.hora(c.hora()), c.paciente(), c.medico(), c.tipoConsulta(),
-                    textoEstado(c.estado())});
+            modelo.addRow(new Object[]{Formato.hora(c.hora()), new DosLineas(c.paciente(), c.tipoConsulta()),
+                    Formato.nombreCorto(c.medico()), textoEstado(c.estado()), ""});
         }
-        actualizarBotones();
     }
 
     private static String textoEstado(EstadoCita e) {
         return e == EstadoCita.NO_ASISTIO ? "no asistió" : e.valorBD();
     }
 
-    private CitaResumen citaElegida() {
-        int fila = TablaHelper.filaModelo(tabla);
-        return fila < 0 ? null : citasDelDia.get(fila);
-    }
-
-    /** Los botones siguen las transiciones permitidas de EstadoCita (puedePasarA). */
-    private void actualizarBotones() {
-        CitaResumen c = citaElegida();
-        boolean esHoy = LocalDate.now().equals(txtDia.getFecha());
-        btnLlegada.setEnabled(c != null && esHoy && c.estado().puedePasarA(EstadoCita.EN_CURSO));   // HU-08 caso 1
-        btnNoAsistio.setEnabled(c != null && c.estado().puedePasarA(EstadoCita.NO_ASISTIO));
-        btnCancelar.setEnabled(c != null && c.estado().puedePasarA(EstadoCita.CANCELADA));      // HU-07 caso 2
+    /**
+     * Botones de cada fila. Siguen las transiciones permitidas de EstadoCita (puedePasarA):
+     * "Llegó" solo el día de la cita (HU-08 caso 1), "No asistió" cuando ya pasó la hora (HU-08 caso 3)
+     * y "Cancelar" mientras siga programada (HU-07 caso 2). Las demás filas muestran "—".
+     */
+    private List<Accion> accionesDe(int fila) {
+        CitaResumen c = citasDelDia.get(fila);
+        List<Accion> acciones = new ArrayList<>();
+        LocalDate dia = txtDia.getFecha();
+        boolean esHoy = LocalDate.now().equals(dia);
+        boolean yaPaso = dia.isBefore(LocalDate.now()) || (esHoy && c.hora().isBefore(LocalTime.now()));
+        if (esHoy && c.estado().puedePasarA(EstadoCita.EN_CURSO)) {
+            acciones.add(Accion.primaria("Llegó", () -> registrarLlegada(c)));
+        }
+        if (yaPaso && c.estado().puedePasarA(EstadoCita.NO_ASISTIO)) {
+            acciones.add(Accion.secundaria("No asistió", () -> marcarNoAsistio(c)));
+        }
+        if (c.estado().puedePasarA(EstadoCita.CANCELADA)) {
+            acciones.add(Accion.secundaria("Cancelar", () -> abrirCancelar(c)));
+        }
+        return acciones;
     }
 
     /** Cambia el estado de la fila en la lista (así se ve el cambio aunque el servicio aún sea de mentira). */
@@ -422,8 +459,7 @@ public class CitasPanel extends Pantalla {
         pintarDia();
     }
 
-    private void registrarLlegada() {
-        CitaResumen c = citaElegida();
+    private void registrarLlegada(CitaResumen c) {
         SegundoPlano.ejecutar(this, () -> citas.registrarLlegada(c.idCita()), idAtencion -> {
             cambiarEstado(c, EstadoCita.EN_CURSO);
             avisoDia.exito("Llegada registrada a las " + Formato.hora(LocalTime.now()) + ". " + c.paciente()
@@ -431,12 +467,7 @@ public class CitasPanel extends Pantalla {
         });
     }
 
-    private void marcarNoAsistio() {
-        CitaResumen c = citaElegida();
-        if (c.hora().isAfter(LocalTime.now()) && LocalDate.now().equals(txtDia.getFecha())) {
-            avisoDia.alerta("La hora de la cita todavía no ha pasado.");       // HU-08 caso 3
-            return;
-        }
+    private void marcarNoAsistio(CitaResumen c) {
         SegundoPlano.ejecutar(this, () -> {
             citas.marcarNoAsistio(c.idCita());
             return null;
@@ -446,25 +477,33 @@ public class CitasPanel extends Pantalla {
         });
     }
 
-    private void cancelar() {
-        CitaResumen c = citaElegida();
-        JTextArea motivo = new JTextArea(3, 30);
-        motivo.setLineWrap(true);
-        motivo.setWrapStyleWord(true);
-        JPanel pregunta = new JPanel(new BorderLayout(0, 6));
-        pregunta.add(new JLabel("Motivo de la cancelación de " + c.paciente() + " (" + Formato.hora(c.hora()) + "):"),
-                BorderLayout.NORTH);
-        pregunta.add(new JScrollPane(motivo), BorderLayout.CENTER);
-        int r = JOptionPane.showConfirmDialog(this, pregunta, "Cancelar cita",
-                JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE);
-        if (r != JOptionPane.OK_OPTION) {
+    private void abrirCancelar(CitaResumen c) {
+        citaACancelar = c;
+        lblCancelar.setText("Cancelar cita de las " + Formato.hora(c.hora()) + " · " + c.paciente());
+        txtMotivo.setText("");
+        tarjetaCancelar.setVisible(true);
+        avisoDia.ocultar();
+        revalidate();
+        txtMotivo.requestFocusInWindow();
+    }
+
+    private void cerrarCancelar() {
+        citaACancelar = null;
+        tarjetaCancelar.setVisible(false);
+        revalidate();
+    }
+
+    private void confirmarCancelacion() {
+        CitaResumen c = citaACancelar;
+        if (c == null) {
             return;
         }
-        String texto = motivo.getText().trim();
+        String texto = txtMotivo.getText().trim();
         SegundoPlano.ejecutar(this, () -> {
             citas.cancelar(c.idCita(), texto);                                 // HU-07 casos 1 y 3
             return null;
         }, x -> {
+            cerrarCancelar();
             cambiarEstado(c, EstadoCita.CANCELADA);
             avisoDia.exito("Cita cancelada. El horario de las " + Formato.hora(c.hora()) + " quedó libre.");
         });

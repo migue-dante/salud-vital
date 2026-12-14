@@ -1,10 +1,12 @@
 package vista.admin;
 
+import util.Formato;
 import modelo.EmpleadoSinUsuario;
 import modelo.UsuarioNuevo;
 import modelo.UsuarioResumen;
 import seguridad.Rol;
 import servicio.UsuarioService;
+import vista.comun.Accion;
 import vista.comun.Aviso;
 import vista.comun.Boton;
 import vista.comun.Estilos;
@@ -32,9 +34,10 @@ import java.util.List;
 public class UsuariosPanel extends Pantalla {
     private final UsuarioService servicio = new UsuarioService();
 
-    private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura("Usuario", "Empleado", "Rol", "Estado");
+    // Como el mockup: el botón Activar o Desactivar va en la fila de cada usuario (columna Acción)
+    private final DefaultTableModel modelo =
+            TablaHelper.modeloConAcciones("Usuario", "Empleado", "Rol", "Estado", "Acción");
     private final JTable tabla = TablaHelper.tabla(modelo);
-    private final Boton btnActivo = Boton.secundario("Desactivar");
     private final Aviso avisoLista = new Aviso();
     private List<UsuarioResumen> lista = new ArrayList<>();
 
@@ -62,24 +65,19 @@ public class UsuariosPanel extends Pantalla {
     private JComponent armarLista() {
         TablaHelper.columnaChip(tabla, 2);
         TablaHelper.columnaChip(tabla, 3);
-        TablaHelper.anchos(tabla, 18, 42, 22, 18);
-        tabla.getSelectionModel().addListSelectionListener(e -> {
-            UsuarioResumen u = elegido();
-            btnActivo.setEnabled(u != null);
-            btnActivo.setText(u != null && !u.activo() ? "Activar" : "Desactivar");
+        TablaHelper.columnaAcciones(tabla, 4, fila -> {
+            UsuarioResumen u = lista.get(fila);
+            return List.of(Accion.secundaria(u.activo() ? "Desactivar" : "Activar", () -> cambiarActivo(u)));
         });
-        btnActivo.setEnabled(false);
-        btnActivo.addActionListener(e -> cambiarActivo());
+        TablaHelper.anchos(tabla, 14, 40, 20, 12, 14);
+        TablaHelper.minimo(tabla, 4, 110);
+        tabla.getColumnModel().getColumn(4).setMaxWidth(118);
+        TablaHelper.minimo(tabla, 3, 90);              // "Inactivo" cabe en menos que el mínimo general de chips
+        TablaHelper.minimo(tabla, 0, 84);
 
-        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        acciones.setOpaque(false);
-        acciones.setAlignmentX(Component.LEFT_ALIGNMENT);
-        acciones.add(btnActivo);
         JPanel abajo = new JPanel();
         abajo.setLayout(new javax.swing.BoxLayout(abajo, javax.swing.BoxLayout.Y_AXIS));
         abajo.setOpaque(false);
-        abajo.add(acciones);
-        abajo.add(Box.createVerticalStrut(8));
         abajo.add(avisoLista);
         abajo.add(Estilos.ayuda("Un usuario inactivo no puede iniciar sesión (HU-17 caso 3). Los médicos no tienen usuario."));
 
@@ -146,15 +144,14 @@ public class UsuariosPanel extends Pantalla {
     }
 
     private void pintarLista() {
+        if (tabla.isEditing()) {
+            tabla.getCellEditor().cancelCellEditing();
+        }
         modelo.setRowCount(0);
         for (UsuarioResumen u : lista) {
-            modelo.addRow(new Object[]{u.nombreUsuario(), u.empleado(), textoRol(u.rol()), u.activo() ? "activo" : "inactivo"});
+            modelo.addRow(new Object[]{u.nombreUsuario(), Formato.nombreCorto(u.empleado()), textoRol(u.rol()),
+                    u.activo() ? "activo" : "inactivo", ""});
         }
-    }
-
-    private UsuarioResumen elegido() {
-        int fila = TablaHelper.filaModelo(tabla);
-        return fila < 0 ? null : lista.get(fila);
     }
 
     private void crear() {
@@ -195,11 +192,7 @@ public class UsuariosPanel extends Pantalla {
         });
     }
 
-    private void cambiarActivo() {
-        UsuarioResumen u = elegido();
-        if (u == null) {
-            return;
-        }
+    private void cambiarActivo(UsuarioResumen u) {
         boolean nuevo = !u.activo();
         SegundoPlano.ejecutar(this, () -> {
             servicio.cambiarActivo(u.idUsuario(), nuevo);

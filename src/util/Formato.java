@@ -38,4 +38,20 @@ public final class Formato {
     public static String porcentaje(BigDecimal p) {
         return p == null ? "" : p.stripTrailingZeros().toPlainString() + " %";
     }
+
+    /**
+     * Nombre corto para columnas angostas, como en los mockups: "Jorge Iván Rendón Castro" → "Jorge I. Rendón".
+     * Con tres palabras se asume un nombre y dos apellidos ("Ana Torres Ruiz" → "Ana Torres").
+     */
+    public static String nombreCorto(String nombre) {
+        if (nombre == null) {
+            return "";
+        }
+        String[] p = nombre.trim().split("\\s+");
+        return switch (p.length) {
+            case 0, 1, 2 -> nombre.trim();
+            case 3 -> p[0] + " " + p[1];
+            default -> p[0] + " " + p[1].charAt(0) + ". " + p[2];
+        };
+    }
 }

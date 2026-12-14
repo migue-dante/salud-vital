@@ -14,6 +14,7 @@ import vista.comun.BarraDelgada;
 import vista.comun.Boton;
 import vista.comun.CampoFecha;
 import vista.comun.Estilos;
+import vista.comun.FilaTarjeta;
 import vista.comun.Pantalla;
 import vista.comun.SegundoPlano;
 import vista.comun.TablaHelper;
@@ -48,7 +49,8 @@ public class ConveniosPanel extends Pantalla {
     private final ConvenioService servicio = new ConvenioService();
     private final CatalogoService catalogos = new CatalogoService();
 
-    private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura("Convenio", "Empresa", "Vence", "Estado");
+    // Como el mockup: lista de tarjetas (convenio, empresa y vigencia; estado como chip a la derecha)
+    private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura("Convenio");
     private final JTable tabla = TablaHelper.tabla(modelo);
     private List<ConvenioResumen> lista = new ArrayList<>();
 
@@ -83,9 +85,7 @@ public class ConveniosPanel extends Pantalla {
         barra.add(Estilos.subtitulo("Convenios empresariales"), BorderLayout.WEST);
         barra.add(btnNuevo, BorderLayout.EAST);
 
-        TablaHelper.columnaChip(tabla, 3);
-        TablaHelper.anchos(tabla, 34, 28, 20, 18);
-        TablaHelper.minimo(tabla, 2, 86);
+        TablaHelper.comoTarjetas(tabla);
         tabla.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 abrirElegido();
@@ -151,7 +151,8 @@ public class ConveniosPanel extends Pantalla {
             LocalDate hoy = LocalDate.now();
             modelo.setRowCount(0);
             for (ConvenioResumen c : lista) {
-                modelo.addRow(new Object[]{c.nombre(), c.empresa(), Formato.fecha(c.fechaFin()), c.estado(hoy)});
+                String detalle = c.empresa() + " · " + Formato.fecha(c.fechaInicio()) + " – " + Formato.fecha(c.fechaFin());
+                modelo.addRow(new Object[]{new FilaTarjeta(c.nombre(), detalle, null, c.estado(hoy))});
             }
             cboEmpresa.removeAllItems();
             empresas.forEach(cboEmpresa::addItem);

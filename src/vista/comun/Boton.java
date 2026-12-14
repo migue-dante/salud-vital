@@ -50,6 +50,14 @@ public class Boton extends JButton {
     public static Boton oscuro(String texto) { return new Boton(texto, Tipo.OSCURO); }
     public static Boton peligro(String texto) { return new Boton(texto, Tipo.PELIGRO); }
 
+    /** Botón pequeño (28 px de alto) para las acciones dentro de una fila de tabla, como ".btn.mini" del mockup. */
+    public static Boton mini(String texto, Tipo tipo) {
+        Boton b = new Boton(texto, tipo);
+        b.setFont(b.getFont().deriveFont(12f));
+        b.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        return b;
+    }
+
     /** Marca la opción del menú que está abierta. */
     public void setActivo(boolean activo) {
         this.activo = activo;
