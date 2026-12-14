@@ -28,8 +28,11 @@ public class CitaDAO {
             """;
 
     // Ficha -> ID: SQL_CITA_INSERTAR | Parámetros: 1) id del paciente 2) id del médico 3) id del tipo de consulta
-    //          4) id de la recepcionista 5) fecha (LocalDate) 6) hora (LocalTime)
+    //          4) fecha (LocalDate) 5) hora (LocalTime)
     //          Hace: crea la cita en estado 'programada'. El id_cita generado lo pide Java (ver insertar).
+    //          CORRECCIÓN ENTREGA 1 (obs. 4 y 5): se quitó el parámetro "id de la recepcionista".
+    //          Antes era el 4.º y la fecha y la hora iban en 5 y 6. La relación REGISTRA (RECEPCIONISTA–CITA)
+    //          era una actividad operativa y RECEPCIONISTA un rol, así que la cita ya no tiene id_recepcionista.
     private static final String SQL_CITA_INSERTAR = """
             /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
             """;
@@ -61,15 +64,15 @@ public class CitaDAO {
     }
 
     /** Crea la cita y devuelve su id. Va dentro de la transacción. */
-    public int insertar(Connection con, CitaNueva c, int idRecepcionista) throws SQLException {
+    // CORRECCIÓN ENTREGA 1 (obs. 4 y 5): antes era insertar(con, c, idRecepcionista).
+    public int insertar(Connection con, CitaNueva c) throws SQLException {
         // Con el arreglo {"id_cita"}, PostgreSQL devuelve la llave que generó (no hay que escribir nada más en el SQL)
         try (PreparedStatement ps = con.prepareStatement(SQL_CITA_INSERTAR, new String[]{"id_cita"})) {
             ps.setInt(1, c.idPaciente());
             ps.setInt(2, c.idMedico());
             ps.setInt(3, c.idTipoConsulta());
-            ps.setInt(4, idRecepcionista);
-            ps.setObject(5, c.fecha());
-            ps.setObject(6, c.hora());
+            ps.setObject(4, c.fecha());             // CORRECCIÓN ENTREGA 1: antes era el parámetro 5
+            ps.setObject(5, c.hora());              // CORRECCIÓN ENTREGA 1: antes era el parámetro 6
             ps.executeUpdate();
             try (ResultSet llaves = ps.getGeneratedKeys()) {
                 llaves.next();

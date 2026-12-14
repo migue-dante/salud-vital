@@ -232,7 +232,7 @@ public class CostosPanel extends Pantalla {
             aviso.ocultar();
             btnIrAPacientes.setVisible(false);
             lblPaciente.setText(paciente.nombreCompleto());
-            chipCategoria.setTexto(paciente.categoria());
+            chipCategoria.setTexto(paciente.categoria().toString());   // CORRECCIÓN ENTREGA 1 (obs. 3): ahora es SubtipoPaciente
             panelPaciente.setVisible(true);
             calcular();
         });

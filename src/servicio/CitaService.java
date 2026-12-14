@@ -6,7 +6,6 @@ import modelo.CitaNueva;
 import modelo.CitaResumen;
 import modelo.EstadoCita;
 
-import seguridad.Sesion;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -35,7 +34,9 @@ public class CitaService {
                 if (citaDAO.existeChoque(con, c.idMedico(), c.fecha(), c.hora())) {
                     throw new IllegalArgumentException("El médico ya tiene una cita a esa hora. Elija otra hora.");
                 }
-                int idCita = citaDAO.insertar(con, c, Sesion.getIdEmpleado());   // la recepcionista que agenda
+                // CORRECCIÓN ENTREGA 1 (obs. 4 y 5): antes se pasaba Sesion.getIdEmpleado() como la recepcionista
+                // que agenda (relación REGISTRA). Se quitó: es una actividad operativa y recepcionista es un rol.
+                int idCita = citaDAO.insertar(con, c);
                 con.commit();                                  // todo bien: queda guardada (COMMIT)
                 return idCita;
             } catch (SQLException | RuntimeException e) {

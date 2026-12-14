@@ -71,7 +71,7 @@ java -cp "bin:lib/*" app.Main
 ```text
 salud-vital/
 ├── bd/            SQL escrito a mano por el equipo + ESQUEMA.md (contrato 1) + CATALOGO.md (contrato 2)
-├── docs/          MER, mockups, PDF, manual; PANTALLAS.md y capturas de las 13 pantallas
+├── docs/          MER, mockups, PDF, manual; PANTALLAS.md, capturas y CORRECCIONES_ENTREGA1.md (nota de cambios)
 ├── lib/           driver pgJDBC
 └── src/
     ├── app/       Main y PruebaConexion

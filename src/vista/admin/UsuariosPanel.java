@@ -7,10 +7,10 @@ import seguridad.Rol;
 import servicio.UsuarioService;
 import vista.comun.Aviso;
 import vista.comun.Boton;
-import vista.comun.Chip;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
 import vista.comun.SegundoPlano;
+import vista.comun.Segmentado;
 import vista.comun.TablaHelper;
 
 import javax.swing.Box;
@@ -24,7 +24,6 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -40,7 +39,10 @@ public class UsuariosPanel extends Pantalla {
     private List<UsuarioResumen> lista = new ArrayList<>();
 
     private final JComboBox<EmpleadoSinUsuario> cboEmpleado = new JComboBox<>();
-    private final Chip chipRol = new Chip();
+    // CORRECCIÓN ENTREGA 1 (obs. 4): antes era un Chip de solo lectura con el rol "que sale del tipo de empleado".
+    // Ahora el administrador elige el rol, porque recepcionista y administrador ya no son subtipos de EMPLEADO.
+    // El orden de los botones es el mismo del enum Rol (RECEPCIONISTA, ADMINISTRADOR, DIRECTOR).
+    private final Segmentado segRol = new Segmentado("Recepcionista", "Administrador", "Director");
     private final JTextField txtUsuario = new JTextField();
     private final JPasswordField txtClave = new JPasswordField();
     private final JPasswordField txtConfirmar = new JPasswordField();
@@ -90,15 +92,9 @@ public class UsuariosPanel extends Pantalla {
     }
 
     private JComponent armarFormulario() {
-        cboEmpleado.addActionListener(e -> mostrarRol());
         btnCrear.addActionListener(e -> crear());
-
-        JPanel filaRol = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        filaRol.setOpaque(false);
-        filaRol.setAlignmentX(Component.LEFT_ALIGNMENT);
-        filaRol.add(Estilos.etiqueta("Rol asignado:", Font.PLAIN, 13f, Estilos.TEXTO_SUAVE));
-        filaRol.add(chipRol);
-        filaRol.add(Estilos.etiqueta("(sale del tipo de empleado)", Font.PLAIN, 11f, Estilos.TEXTO_SUAVE));
+        // CORRECCIÓN ENTREGA 1 (obs. 4): se quitó la fila "Rol asignado: (sale del tipo de empleado)"
+        // y su método mostrarRol(); en su lugar va el selector de rol.
 
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         botones.setOpaque(false);
@@ -110,7 +106,8 @@ public class UsuariosPanel extends Pantalla {
         form.add(Box.createVerticalStrut(14));
         form.add(Estilos.campo("Empleado sin usuario", cboEmpleado));
         form.add(Box.createVerticalStrut(10));
-        form.add(filaRol);
+        form.add(Estilos.campo("Rol", segRol));                    // CORRECCIÓN ENTREGA 1 (obs. 4)
+        form.add(Estilos.ayuda("El rol define qué pantallas puede abrir el usuario. Es un dato del usuario, no del empleado."));
         form.add(Box.createVerticalStrut(10));
         form.add(Estilos.campo("Nombre de usuario", txtUsuario));
         form.add(Box.createVerticalStrut(10));
@@ -145,7 +142,6 @@ public class UsuariosPanel extends Pantalla {
             pintarLista();
             cboEmpleado.removeAllItems();
             emps.forEach(cboEmpleado::addItem);
-            mostrarRol();
         });
     }
 
@@ -153,14 +149,6 @@ public class UsuariosPanel extends Pantalla {
         modelo.setRowCount(0);
         for (UsuarioResumen u : lista) {
             modelo.addRow(new Object[]{u.nombreUsuario(), u.empleado(), textoRol(u.rol()), u.activo() ? "activo" : "inactivo"});
-        }
-    }
-
-    private void mostrarRol() {
-        EmpleadoSinUsuario e = (EmpleadoSinUsuario) cboEmpleado.getSelectedItem();
-        chipRol.setVisible(e != null);
-        if (e != null) {
-            chipRol.setTexto(textoRol(e.rol()));
         }
     }
 
@@ -190,13 +178,16 @@ public class UsuariosPanel extends Pantalla {
         } finally {
             Arrays.fill(confirmar, ' ');
         }
-        UsuarioNuevo nuevo = new UsuarioNuevo(e.idPersona(), usuario, clave, e.rol());   // exactamente un rol (HU-17 caso 1)
+        // CORRECCIÓN ENTREGA 1 (obs. 4): antes se usaba e.rol() (el subtipo del empleado); ahora el rol elegido.
+        Rol rol = Rol.values()[segRol.getSeleccion()];
+        UsuarioNuevo nuevo = new UsuarioNuevo(e.idPersona(), usuario, clave, rol);   // exactamente un rol (HU-17 caso 1)
         btnCrear.setEnabled(false);
         SegundoPlano.ejecutar(this, () -> servicio.crear(nuevo), id -> {
-            aviso.exito("Usuario " + usuario + " creado con rol " + textoRol(e.rol()) + ".");
+            aviso.exito("Usuario " + usuario + " creado con rol " + textoRol(rol) + ".");
             txtUsuario.setText("");
             txtClave.setText("");
             txtConfirmar.setText("");
+            segRol.setSeleccion(0);
             cargar();
         }, () -> {
             Arrays.fill(clave, ' ');                    // borra la clave de la memoria

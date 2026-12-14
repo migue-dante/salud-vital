@@ -338,7 +338,7 @@ public class AtencionPanel extends Pantalla {
         lblMedico.setText(a.medico());
         lblInicio.setText("Inició a las " + Formato.hora(a.horaInicio())
                 + (a.horaFin() != null ? " · terminó a las " + Formato.hora(a.horaFin()) : ""));
-        chipCategoria.setTexto(a.categoria());
+        chipCategoria.setTexto(a.categoria().toString());   // CORRECCIÓN ENTREGA 1 (obs. 3): ahora es SubtipoPaciente
         txtFin.setText(a.horaFin() != null ? Formato.hora(a.horaFin()) : Formato.hora(LocalTime.now()));
         cargarCargosYCosto(a);
     }

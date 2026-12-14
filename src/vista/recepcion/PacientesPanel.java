@@ -4,6 +4,7 @@ import modelo.Catalogo;
 import modelo.ConvenioResumen;
 import modelo.ItemCatalogo;
 import modelo.PacienteNuevo;
+import modelo.SubtipoPaciente;
 import modelo.PacienteResumen;
 import servicio.CatalogoService;
 import servicio.ConvenioService;
@@ -314,7 +315,10 @@ public class PacientesPanel extends Pantalla {
                 txtPrimerApellido.getText().trim(), vacioANull(txtSegundoApellido),
                 Validador.fecha(txtNacimiento.getText()), (String) cboSexo.getSelectedItem(), vacioANull(txtCorreo),
                 vacioANull(txtCalle), vacioANull(txtBarrio), vacioANull(txtCiudad),
-                telefonos, segCategoria.getTextoSeleccionado().toLowerCase(),
+                telefonos,
+                // CORRECCIÓN ENTREGA 1 (obs. 3): el subtipo sale del enum de la especialización, no de un texto suelto.
+                // El orden del selector (Afiliado, Particular, Convenio) es el mismo de SubtipoPaciente.
+                SubtipoPaciente.values()[categoria],
                 categoria == 0 && aseguradora != null ? aseguradora.id() : null,
                 categoria == 0 ? txtNumAfiliacion.getText().trim() : null,
                 categoria == 0 ? txtFechaAfiliacion.getFecha() : null,
