@@ -1,0 +1,41 @@
+# Correcciones de la Entrega 1 · nota de cambios
+
+La entrega final exige una "tabla que indica qué se corrigió, por qué y en qué página aparece la versión corregida". Esta es la base para esa tabla. La columna **Página** se llena cuando el PDF final esté armado.
+
+En el código, cada cambio lleva un comentario que empieza por `CORRECCIÓN ENTREGA 1 (observación N)`. Para encontrarlos todos:
+
+```bash
+grep -rn "CORRECCIÓN ENTREGA 1" src bd
+```
+
+## 1. Observaciones del docente
+
+| # | Observación del docente | Qué se corrigió | Por qué | Dónde (código y documentación) | Página |
+| --- | --- | --- | --- | --- | --- |
+| 1 | La calidad del diagrama es deficiente, incluso en la imagen del Drive. | **Pendiente (equipo):** rehacer el MER en draw.io y exportarlo como PDF vectorial en una página horizontal completa (o en varias páginas por zonas). | Una imagen pegada y reducida pierde resolución y no se puede leer. | Documento PDF, sección 3.1 / 3.2 | |
+| 2 | Hay palabras o frases encimadas sobre otros elementos del diagrama. | **Pendiente (equipo):** al rehacerlo, separar los atributos de las líneas y evitar cruces, sobre todo alrededor de CITA y TIPO_CONSULTA. | Un texto encimado no se puede leer. | Documento PDF, sección 3.1 / 3.2 | |
+| 3 | Los tipos de paciente son una especialización de paciente, no una entidad aparte. | Se eliminó la entidad TIPO_PACIENTE y la relación "pertenece". PACIENTE es ahora un supertipo con especialización **disjunta y total** en AFILIADO (aseguradora, número y fecha de afiliación), PARTICULAR y CONVENIO (convenio empresarial). | Cada tipo de paciente tiene datos propios, así que son subtipos y no valores de un catálogo. | `src/modelo/SubtipoPaciente.java` (nuevo), `PacienteNuevo`, `PacienteResumen`, `AtencionActiva`, `PacienteService.validarSubtipo`, `PacienteDAO`, `PacientesPanel`, `CostosPanel`, `AtencionPanel`, `bd/ESQUEMA.md`, `bd/CATALOGO.md` | |
+| 4 | Recepcionista y administrador son roles: no son entidades porque no hacen parte de la lógica del negocio. | Se eliminaron los subtipos RECEPCIONISTA y ADMINISTRADOR de EMPLEADO (y sus tablas). El rol es ahora un atributo de USUARIO (`usuario.rol`: recepcionista, administrador o director) y lo elige el administrador al crear el usuario. EMPLEADO solo se especializa en MEDICO. | El rol solo controla permisos en la aplicación; no guarda datos del negocio. | `src/seguridad/Rol.java`, `Sesion.java`, `EmpleadoSinUsuario`, `UsuarioNuevo`, `UsuarioService`, `UsuarioDAO`, `UsuariosPanel` (selector de rol), `bd/ESQUEMA.md`, `bd/CATALOGO.md` | |
+| 5 | Se representan como relaciones actividades operativas que no son funciones del sistema, como "asigna turno". | Se eliminaron REGISTRA (recepcionista–cita), ASIGNA_TURNO y SOLICITA_TURNO. La cita ya no guarda qué recepcionista la agendó. Las relaciones que quedan describen datos: CITA "es_de" PACIENTE, CITA "con" MEDICO, TURNO "es_de" PACIENTE, TURNO "atendido_por" MEDICO. | Las relaciones del MER deben representar asociaciones entre datos, no acciones que hace una persona. | `CitaDAO.insertar` (pasó de 6 a 5 parámetros), `CitaService.agendar`, `TurnoNuevo`, `Sesion`, `bd/ESQUEMA.md` (sin `cita.id_recepcionista`), `bd/CATALOGO.md` | |
+
+## 2. Otras inconsistencias encontradas en la Entrega 1 (pendientes en el PDF)
+
+No las señaló el docente, pero conviene corregirlas en el mismo documento.
+
+| Qué | Dónde | Corrección propuesta |
+| --- | --- | --- |
+| Dice "Se reúnen 25 historias", pero hay 24 (de HU-01 a HU-24). | Sección 2 | Cambiar a 24. |
+| Las citas usan el estado "agendada", pero ESTADO_CITA y el código usan "programada". | HU-06 caso 1, HU-07 caso 1, HU-08 caso 1 | Usar "programada" en todas. |
+| La deuda queda "saldada", pero el estado de pago es "pagada". | HU-12 caso 2 | Usar "pagada". |
+| El caso 1 crea la atención al asignar el turno y el caso 4 al pasar a consulta; además, "en espera" es un estado del turno, no de la atención. | HU-09 | En el caso 1 se crea el turno "en espera"; la atención se crea solo en el caso 4. |
+| El caso 3 trata de la hora de fin de la atención, no de las deudas. | HU-12 caso 3 | Moverlo a HU-11 o a una historia de atención. |
+| El texto de HU-17 dice que el rol se define "por su tipo de empleado". | HU-17 caso 1 | Cambiar por "el administrador le asigna exactamente un rol" (corrección 4). |
+| Faltan relaciones en la tabla 3.4: SUPERVISA, MEDICO–ESPECIALIDAD (N:M), TIENE_HORARIO, PACIENTE AFILIADO–ASEGURADORA, EMPLEADO–USUARIO. | Sección 3.4 | Agregarlas con su cardinalidad y participación. |
+| SE_AFILIA (PACIENTE–CONVENIO) es N:M, pero cada paciente de convenio tiene un solo convenio. | Sección 3.4 | Cambiarla a la relación del subtipo CONVENIO con CONVENIO, N:1. |
+| RECEPCIONISTA, ADMINISTRADOR y TIPO_PACIENTE siguen en la tabla de entidades y en la jerarquía. | Secciones 3.3 y 3.5 | Quitarlas y describir la especialización de PACIENTE (corrección 3). |
+| El MER tiene ESTADO_CITA y DETALLE_FACTURA, pero el esquema usa un CHECK en `cita.estado` y la tabla `cargo`. | Sección 3.3 frente a `bd/ESQUEMA.md` | Elegir un solo diseño y dejar iguales el MER y el esquema relacional. |
+
+## 3. Lo que no se cambió
+
+- **Scripts SQL (`bd/*.sql`) y constantes `SQL_...` de los DAO:** el SQL lo escribe el equipo a mano (restricciones técnicas, sección 3 del enunciado). Solo se actualizaron las fichas (parámetros en orden y columnas que devuelven), para que el equipo escriba el SQL de acuerdo con las correcciones.
+- **Diagrama MER (observaciones 1 y 2):** hay que rehacerlo a mano en draw.io.

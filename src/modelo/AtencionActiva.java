@@ -2,8 +2,11 @@ package modelo;
 
 import java.time.LocalTime;
 
-/** Una atención abierta (sin factura), venga de una cita o de un turno. */
-public record AtencionActiva(int idAtencion, int idPaciente, String paciente, String categoria,
+/**
+ * Una atención abierta (sin factura), venga de una cita o de un turno.
+ * CORRECCIÓN ENTREGA 1 (observación 3): categoria pasó de String a SubtipoPaciente.
+ */
+public record AtencionActiva(int idAtencion, int idPaciente, String paciente, SubtipoPaciente categoria,
                              int idTipoConsulta, String tipoConsulta, String medico,
                              LocalTime horaInicio, LocalTime horaFin, String origen) {
 

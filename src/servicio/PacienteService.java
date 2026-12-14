@@ -3,6 +3,7 @@ package servicio;
 import dao.PacienteDAO;
 import modelo.PacienteNuevo;
 import modelo.PacienteResumen;
+import modelo.SubtipoPaciente;
 
 import java.sql.SQLException;
 import java.util.List;
@@ -14,11 +15,11 @@ public class PacienteService {
     private static final boolean DATOS_DE_MENTIRA = true;
 
     private static final List<PacienteResumen> PRUEBA = List.of(
-            new PacienteResumen(1, "1112223334", "Ana María Torres Ruiz", "afiliado"),
-            new PacienteResumen(2, "94512870", "Carlos Andrés Pérez Gómez", "convenio"),
-            new PacienteResumen(3, "1006543210", "Laura Sofía Mejía Díaz", "particular"),
-            new PacienteResumen(4, "29876123", "María Elena Torres Cifuentes", "afiliado"),
-            new PacienteResumen(5, "1144098765", "Andrés Felipe Torres Lozano", "particular"));
+            new PacienteResumen(1, "1112223334", "Ana María Torres Ruiz", SubtipoPaciente.AFILIADO),
+            new PacienteResumen(2, "94512870", "Carlos Andrés Pérez Gómez", SubtipoPaciente.CONVENIO),
+            new PacienteResumen(3, "1006543210", "Laura Sofía Mejía Díaz", SubtipoPaciente.PARTICULAR),
+            new PacienteResumen(4, "29876123", "María Elena Torres Cifuentes", SubtipoPaciente.AFILIADO),
+            new PacienteResumen(5, "1144098765", "Andrés Felipe Torres Lozano", SubtipoPaciente.PARTICULAR));
 
     private final PacienteDAO pacienteDAO = new PacienteDAO();
 
@@ -41,11 +42,53 @@ public class PacienteService {
 
     /** Registra persona + paciente + subtipo + teléfonos en una sola transacción. Devuelve el id. */
     public int registrar(PacienteNuevo p) throws SQLException {
+        validarSubtipo(p);                       // CORRECCIÓN ENTREGA 1 (obs. 3)
         if (DATOS_DE_MENTIRA && PRUEBA.stream().anyMatch(x -> x.documento().equals(p.numDocumento()))) {
             throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.numDocumento() + ".");
         }
         // TODO real (fase 2): transacción con setAutoCommit(false), como FacturaService (plan, sección 9.5).
         // Si el documento es de un empleado, se reutiliza su persona y solo se crea el paciente (HU-05 caso 4).
         return 6;
+    }
+
+    /**
+     * CORRECCIÓN ENTREGA 1 (observación 3): reglas de la especialización PACIENTE -> AFILIADO / PARTICULAR / CONVENIO.
+     * Antes la categoría era una referencia a la entidad TIPO_PACIENTE y nada impedía mezclar datos de
+     * subtipos distintos. Ahora la especialización es disjunta (un solo subtipo) y total (siempre uno):
+     *  - afiliado:   exige aseguradora, número y fecha de afiliación, y no lleva convenio (HU-05 caso 1).
+     *  - convenio:   exige el convenio empresarial y no lleva datos de afiliación (HU-05 caso 2).
+     *  - particular: no lleva datos de ningún otro subtipo.
+     * La pantalla ya valida lo mismo; aquí se repite para que ninguna otra llamada pueda saltarse la regla.
+     */
+    private static void validarSubtipo(PacienteNuevo p) {
+        if (p.categoria() == null) {
+            throw new IllegalArgumentException("Elija si el paciente es afiliado, particular o de convenio.");
+        }
+        boolean datosAfiliado = p.idAseguradora() != null || p.numAfiliacion() != null || p.fechaAfiliacion() != null;
+        boolean datosConvenio = p.idConvenio() != null;
+        switch (p.categoria()) {
+            case AFILIADO -> {
+                if (p.idAseguradora() == null || p.numAfiliacion() == null || p.numAfiliacion().isBlank()
+                        || p.fechaAfiliacion() == null) {
+                    throw new IllegalArgumentException("Un afiliado necesita aseguradora, número y fecha de afiliación.");
+                }
+                if (datosConvenio) {
+                    throw new IllegalArgumentException("Un afiliado no puede tener también un convenio.");
+                }
+            }
+            case CONVENIO -> {
+                if (!datosConvenio) {
+                    throw new IllegalArgumentException("Elija el convenio empresarial del paciente.");
+                }
+                if (datosAfiliado) {
+                    throw new IllegalArgumentException("Un paciente de convenio no lleva datos de afiliación.");
+                }
+            }
+            case PARTICULAR -> {
+                if (datosAfiliado || datosConvenio) {
+                    throw new IllegalArgumentException("Un paciente particular no lleva aseguradora ni convenio.");
+                }
+            }
+        }
     }
 }

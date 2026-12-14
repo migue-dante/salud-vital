@@ -2,6 +2,7 @@ package dao;
 
 import config.ConexionBD;
 import modelo.PacienteResumen;
+import modelo.SubtipoPaciente;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -15,6 +16,9 @@ public class PacienteDAO {
 
     // Ficha -> ID: SQL_PACIENTE_BUSCAR | Parámetros: 1) texto (String, se busca con LIKE)
     //          Devuelve: id_persona, num_documento, nombre_completo, categoria
+    //          CORRECCIÓN ENTREGA 1 (obs. 3): "categoria" es el discriminador de la especialización
+    //          de PACIENTE ('afiliado', 'particular' o 'convenio'), una columna de paciente.
+    //          Ya no sale de un JOIN con una tabla tipo_paciente, que se eliminó del modelo.
     private static final String SQL_PACIENTE_BUSCAR = """
             /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
             """;
@@ -38,6 +42,6 @@ public class PacienteDAO {
                 rs.getInt("id_persona"),
                 rs.getString("num_documento"),
                 rs.getString("nombre_completo"),
-                rs.getString("categoria"));
+                SubtipoPaciente.desdeBD(rs.getString("categoria")));   // CORRECCIÓN ENTREGA 1 (obs. 3)
     }
 }

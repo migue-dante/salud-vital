@@ -2,6 +2,7 @@ package servicio;
 
 import modelo.AtencionActiva;
 import modelo.Cargo;
+import modelo.SubtipoPaciente;   // CORRECCIÓN ENTREGA 1 (obs. 3): la categoría ya no es un String
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -28,9 +29,9 @@ public class AtencionService {
     /** Atenciones abiertas (sin factura) de hoy, vengan de una cita o de un turno. */
     public List<AtencionActiva> enCurso() throws SQLException {
         return List.of(
-                new AtencionActiva(1, 2, "Carlos Andrés Pérez Gómez", "convenio", 2, "Consulta especializada",
+                new AtencionActiva(1, 2, "Carlos Andrés Pérez Gómez", SubtipoPaciente.CONVENIO, 2, "Consulta especializada",
                         "Paola Andrea Vélez Ríos", LocalTime.of(9, 32), FIN.get(1), "cita"),
-                new AtencionActiva(2, 3, "Laura Sofía Mejía Díaz", "particular", 1, "Consulta general",
+                new AtencionActiva(2, 3, "Laura Sofía Mejía Díaz", SubtipoPaciente.PARTICULAR, 1, "Consulta general",
                         "Jorge Iván Rendón Castro", LocalTime.of(10, 5), FIN.get(2), "turno"));
     }
 

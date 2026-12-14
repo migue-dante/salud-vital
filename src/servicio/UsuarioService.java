@@ -44,18 +44,29 @@ public class UsuarioService {
                 new UsuarioResumen(4, "olenis", "Óscar David Lenis Torres", Rol.RECEPCIONISTA, false));
     }
 
-    /** Recepcionistas y administradores sin usuario. Los médicos no tienen usuario (HU-17 caso 1). */
+    /**
+     * Empleados sin usuario. Los médicos no tienen usuario (HU-17 caso 1).
+     * CORRECCIÓN ENTREGA 1 (obs. 4): antes eran "recepcionistas y administradores sin usuario" y cada uno
+     * traía su rol según su subtipo de empleado. Ahora son empleados que no son médicos, sin rol: el rol
+     * se elige al crear el usuario.
+     */
     public List<EmpleadoSinUsuario> empleadosSinUsuario() throws SQLException {
         return List.of(                        // DATOS DE MENTIRA
-                new EmpleadoSinUsuario(110, "Natalia Ospina Restrepo", "CC 1116254789", Rol.RECEPCIONISTA),
-                new EmpleadoSinUsuario(111, "Felipe Arango Díaz", "CC 94387112", Rol.DIRECTOR));
+                new EmpleadoSinUsuario(110, "Natalia Ospina Restrepo", "CC 1116254789"),
+                new EmpleadoSinUsuario(111, "Felipe Arango Díaz", "CC 94387112"));
     }
 
     public int crear(UsuarioNuevo u) throws SQLException {
+        // CORRECCIÓN ENTREGA 1 (obs. 4): el rol ya no se deduce del tipo de empleado, así que se exige
+        // que venga elegido. Cada usuario tiene exactamente un rol (HU-17 caso 1).
+        if (u.rol() == null) {
+            throw new IllegalArgumentException("Elija el rol del usuario.");
+        }
         if (DATOS_DE_MENTIRA && listar().stream().anyMatch(x -> x.nombreUsuario().equalsIgnoreCase(u.nombreUsuario()))) {
             throw new IllegalArgumentException("Ese nombre de usuario ya está en uso.");   // HU-17 caso 2
         }
         // TODO real: hash con PasswordUtil.hash(u.clave()) y SQL_USUARIO_INSERTAR de Kevin.
+        //            CORRECCIÓN ENTREGA 1 (obs. 4): el INSERT debe guardar u.rol().valorBD() en usuario.rol.
         return 99;
     }
 
