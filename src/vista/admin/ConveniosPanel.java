@@ -1,21 +1,12 @@
 package vista.admin;
 
-import modelo.Catalogo;
-import modelo.ConvenioNuevo;
-import modelo.ConvenioResumen;
-import modelo.DescuentoConvenio;
 import modelo.ItemCatalogo;
-import servicio.CatalogoService;
-import servicio.ConvenioService;
-import util.Formato;
-import util.Validador;
 import vista.comun.Aviso;
 import vista.comun.BarraDelgada;
 import vista.comun.Boton;
 import vista.comun.CampoFecha;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
-import vista.comun.SegundoPlano;
 import vista.comun.TablaHelper;
 
 import javax.swing.BorderFactory;
@@ -36,21 +27,18 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
-/** Convenios (HU-14): descuentos por tipo de consulta, beneficios y vigencia de cada convenio. */
+/**
+ * Vista de convenios (HU-14): descuentos por tipo de consulta, beneficios y vigencia de cada convenio.
+ * Los eventos y la lógica están en controlador.ControladorConvenios.
+ */
 public class ConveniosPanel extends Pantalla {
-    private final ConvenioService servicio = new ConvenioService();
-    private final CatalogoService catalogos = new CatalogoService();
-
     private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura("Convenio", "Empresa", "Vence", "Estado");
     private final JTable tabla = TablaHelper.tabla(modelo);
-    private List<ConvenioResumen> lista = new ArrayList<>();
+    private final Boton btnNuevo = Boton.secundario("+ Nuevo convenio");
 
     private final JLabel lblTitulo = Estilos.subtitulo("Nuevo convenio");
     private final JComboBox<ItemCatalogo> cboEmpresa = new JComboBox<>();
@@ -59,25 +47,17 @@ public class ConveniosPanel extends Pantalla {
     private final CampoFecha txtFin = new CampoFecha(LocalDate.now().plusYears(1));
     private final JTextArea txtBeneficios = new JTextArea(3, 20);
     private final JPanel panelDescuentos = new JPanel(new GridLayout(0, 2, 10, 6));
-    private final Map<ItemCatalogo, JCheckBox> aplica = new LinkedHashMap<>();
-    private final Map<ItemCatalogo, JTextField> porcentajes = new LinkedHashMap<>();
+    private final List<JCheckBox> checksDescuento = new ArrayList<>();      // una casilla por tipo de consulta
+    private final List<JTextField> txtPorcentajes = new ArrayList<>();       // su porcentaje, en la misma posición
     private final Aviso aviso = new Aviso();
     private final Boton btnGuardar = Boton.primario("Guardar convenio");
-    private int idActual = 0;
 
     public ConveniosPanel() {
         super("Convenios", "Defina descuentos, beneficios y vigencia de cada convenio empresarial (HU-14).");
         setCuerpo(Estilos.dosColumnas(armarLista(), armarFormulario(), 0.5));
     }
 
-    @Override
-    public void alMostrar() {
-        cargar();
-    }
-
     private JComponent armarLista() {
-        Boton btnNuevo = Boton.secundario("+ Nuevo convenio");
-        btnNuevo.addActionListener(e -> limpiar());
         JPanel barra = new JPanel(new BorderLayout());
         barra.setOpaque(false);
         barra.add(Estilos.subtitulo("Convenios empresariales"), BorderLayout.WEST);
@@ -86,11 +66,6 @@ public class ConveniosPanel extends Pantalla {
         TablaHelper.columnaChip(tabla, 3);
         TablaHelper.anchos(tabla, 34, 28, 20, 18);
         TablaHelper.minimo(tabla, 2, 86);
-        tabla.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                abrirElegido();
-            }
-        });
 
         JPanel p = new JPanel(new BorderLayout(0, 12));
         p.setOpaque(false);
@@ -112,7 +87,6 @@ public class ConveniosPanel extends Pantalla {
         BarraDelgada.aplicar(beneficios);
         panelDescuentos.setOpaque(false);
         panelDescuentos.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnGuardar.addActionListener(e -> guardar());
 
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         botones.setOpaque(false);
@@ -141,115 +115,99 @@ public class ConveniosPanel extends Pantalla {
         return scroll;
     }
 
-    private void cargar() {
-        SegundoPlano.ejecutar(this, () -> new Object[]{servicio.listar(),
-                catalogos.listarActivos(Catalogo.EMPRESA), catalogos.listarActivos(Catalogo.TIPO_CONSULTA)}, d -> {
-            @SuppressWarnings("unchecked") List<ConvenioResumen> cs = (List<ConvenioResumen>) d[0];
-            @SuppressWarnings("unchecked") List<ItemCatalogo> empresas = (List<ItemCatalogo>) d[1];
-            @SuppressWarnings("unchecked") List<ItemCatalogo> tipos = (List<ItemCatalogo>) d[2];
-            lista = new ArrayList<>(cs);
-            LocalDate hoy = LocalDate.now();
-            modelo.setRowCount(0);
-            for (ConvenioResumen c : lista) {
-                modelo.addRow(new Object[]{c.getNombre(), c.getEmpresa(), Formato.fecha(c.getFechaFin()), c.estado(hoy)});
-            }
-            cboEmpresa.removeAllItems();
-            empresas.forEach(cboEmpresa::addItem);
-            panelDescuentos.removeAll();
-            aplica.clear();
-            porcentajes.clear();
-            for (ItemCatalogo t : tipos) {
-                JCheckBox c = new JCheckBox(t.getNombre());
-                c.setOpaque(false);
-                JTextField p = new JTextField(4);
-                p.setHorizontalAlignment(JTextField.RIGHT);
-                p.setEnabled(false);
-                c.addActionListener(e -> p.setEnabled(c.isSelected()));
-                aplica.put(t, c);
-                porcentajes.put(t, p);
-                JPanel campo = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));   // [ 15 ] %
-                campo.setOpaque(false);
-                campo.add(p);
-                campo.add(Estilos.etiqueta("%", Font.PLAIN, 13f, Estilos.TEXTO_SUAVE));
-                panelDescuentos.add(c);
-                panelDescuentos.add(campo);
-            }
-            panelDescuentos.revalidate();
-        });
-    }
-
-    private void abrirElegido() {
-        int fila = TablaHelper.filaModelo(tabla);
-        if (fila < 0) {
-            return;
+    /** Arma una casilla y un campo de porcentaje por cada tipo de consulta, en el mismo orden. */
+    public void armarDescuentos(List<String> tiposConsulta) {
+        panelDescuentos.removeAll();
+        checksDescuento.clear();
+        txtPorcentajes.clear();
+        for (String tipo : tiposConsulta) {
+            JCheckBox c = new JCheckBox(tipo);
+            c.setOpaque(false);
+            JTextField p = new JTextField(4);
+            p.setHorizontalAlignment(JTextField.RIGHT);
+            p.setEnabled(false);
+            JPanel campo = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));   // [ 15 ] %
+            campo.setOpaque(false);
+            campo.add(p);
+            campo.add(Estilos.etiqueta("%", Font.PLAIN, 13f, Estilos.TEXTO_SUAVE));
+            panelDescuentos.add(c);
+            panelDescuentos.add(campo);
+            checksDescuento.add(c);
+            txtPorcentajes.add(p);
         }
-        ConvenioResumen c = lista.get(fila);
-        SegundoPlano.ejecutar(this, () -> servicio.descuentos(c.getIdConvenio()), descuentos -> {
-            idActual = c.getIdConvenio();
-            lblTitulo.setText(c.getNombre());
-            for (int i = 0; i < cboEmpresa.getItemCount(); i++) {
-                if (cboEmpresa.getItemAt(i).getId() == c.getIdEmpresa()) {
-                    cboEmpresa.setSelectedIndex(i);
-                }
-            }
-            txtNombre.setText(c.getNombre());
-            txtInicio.setFecha(c.getFechaInicio());
-            txtFin.setFecha(c.getFechaFin());
-            txtBeneficios.setText(c.getBeneficios());
-            aplica.forEach((tipo, check) -> {
-                DescuentoConvenio d = descuentos.stream()
-                        .filter(x -> x.getIdTipoConsulta() == tipo.getId()).findFirst().orElse(null);
-                check.setSelected(d != null);
-                porcentajes.get(tipo).setEnabled(d != null);
-                porcentajes.get(tipo).setText(d == null ? "" : d.getPorcentaje().stripTrailingZeros().toPlainString());
-            });
-            aviso.ocultar();
-        });
+        panelDescuentos.revalidate();
     }
 
-    private void limpiar() {
-        idActual = 0;
+    /** Marca (o desmarca) el descuento de la posición i y escribe su porcentaje. */
+    public void mostrarDescuento(int i, boolean aplica, String porcentaje) {
+        checksDescuento.get(i).setSelected(aplica);
+        txtPorcentajes.get(i).setEnabled(aplica);
+        txtPorcentajes.get(i).setText(porcentaje);
+    }
+
+    /** Deja el formulario como para un convenio nuevo. */
+    public void limpiarFormulario() {
         tabla.clearSelection();
         lblTitulo.setText("Nuevo convenio");
         txtNombre.setText("");
         txtInicio.setFecha(LocalDate.now());
         txtFin.setFecha(LocalDate.now().plusYears(1));
         txtBeneficios.setText("");
-        aplica.values().forEach(c -> c.setSelected(false));
-        porcentajes.values().forEach(p -> {
-            p.setText("");
-            p.setEnabled(false);
-        });
+        for (int i = 0; i < checksDescuento.size(); i++) {
+            mostrarDescuento(i, false, "");
+        }
         aviso.ocultar();
     }
 
-    private void guardar() {
-        ItemCatalogo empresa = (ItemCatalogo) cboEmpresa.getSelectedItem();
-        LocalDate inicio = txtInicio.getFecha();
-        LocalDate fin = txtFin.getFecha();
-        if (empresa == null || Validador.vacio(txtNombre.getText())) {
-            aviso.error("Elija la empresa y escriba el nombre del convenio.");
-            return;
-        }
-        List<DescuentoConvenio> descuentos = new ArrayList<>();
-        for (Map.Entry<ItemCatalogo, JCheckBox> e : aplica.entrySet()) {
-            if (!e.getValue().isSelected()) {
-                continue;
-            }
-            BigDecimal p = Validador.porcentaje(porcentajes.get(e.getKey()).getText());
-            if (p == null) {                                                         // HU-14 caso 2
-                aviso.error("El descuento de " + e.getKey().getNombre() + " debe estar entre 0 % y 100 %.");
-                return;
-            }
-            descuentos.add(new DescuentoConvenio(e.getKey().getId(), e.getKey().getNombre(), p));
-        }
-        ConvenioNuevo convenio = new ConvenioNuevo(idActual, empresa.getId(), txtNombre.getText().trim(),
-                txtBeneficios.getText().trim(), inicio, fin);
-        btnGuardar.setEnabled(false);
-        SegundoPlano.ejecutar(this, () -> servicio.guardar(convenio, descuentos), id -> {
-            aviso.exito("Convenio guardado con " + descuentos.size() + " descuentos. Se aplica a sus pacientes "
-                    + "mientras esté vigente.");
-            cargar();
-        }, () -> btnGuardar.setEnabled(true));
+    public DefaultTableModel getModelo() {
+        return modelo;
+    }
+
+    public JTable getTabla() {
+        return tabla;
+    }
+
+    public Boton getBtnNuevo() {
+        return btnNuevo;
+    }
+
+    public JLabel getLblTitulo() {
+        return lblTitulo;
+    }
+
+    public JComboBox<ItemCatalogo> getCboEmpresa() {
+        return cboEmpresa;
+    }
+
+    public JTextField getTxtNombre() {
+        return txtNombre;
+    }
+
+    public CampoFecha getTxtInicio() {
+        return txtInicio;
+    }
+
+    public CampoFecha getTxtFin() {
+        return txtFin;
+    }
+
+    public JTextArea getTxtBeneficios() {
+        return txtBeneficios;
+    }
+
+    public List<JCheckBox> getChecksDescuento() {
+        return checksDescuento;
+    }
+
+    public List<JTextField> getTxtPorcentajes() {
+        return txtPorcentajes;
+    }
+
+    public Aviso getAviso() {
+        return aviso;
+    }
+
+    public Boton getBtnGuardar() {
+        return btnGuardar;
     }
 }

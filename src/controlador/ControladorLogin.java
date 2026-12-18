@@ -3,11 +3,10 @@ package controlador;
 import modelo.UsuarioLogin;
 import seguridad.Sesion;
 import servicio.UsuarioService;
-import util.MensajesBD;
 import vista.LoginFrame;
 import vista.MainFrame;
+import vista.comun.MensajeError;
 
-import javax.swing.JOptionPane;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.sql.SQLException;
@@ -53,7 +52,7 @@ public class ControladorLogin implements ActionListener {
         try {
             datos = modelo.login(usuario, clave);
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(vista, MensajesBD.traducir(ex), "Salud Vital", JOptionPane.WARNING_MESSAGE);
+            MensajeError.mostrar(vista, ex);
             return;
         } finally {
             Arrays.fill(clave, ' ');                           // borra la clave de la memoria
@@ -65,6 +64,6 @@ public class ControladorLogin implements ActionListener {
         }
         Sesion.iniciar(datos.getIdUsuario(), datos.getIdPersona(), datos.getNombreUsuario(), datos.getRol());
         vista.dispose();
-        new MainFrame().setVisible(true);
+        new ControladorPrincipal(new MainFrame()).iniciar();      // abre el menú del perfil
     }
 }

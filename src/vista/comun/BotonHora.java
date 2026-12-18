@@ -2,6 +2,8 @@ package vista.comun;
 
 import javax.swing.BorderFactory;
 import javax.swing.JToggleButton;
+import java.awt.event.ItemEvent;
+import java.awt.event.ItemListener;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
@@ -10,7 +12,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 
 /** Botón redondeado para elegir una hora libre ("08:30"). Marcado queda verde, como en el mockup. */
-public class BotonHora extends JToggleButton {
+public class BotonHora extends JToggleButton implements ItemListener {
 
     public BotonHora(String texto) {
         super(texto);
@@ -20,11 +22,14 @@ public class BotonHora extends JToggleButton {
         setOpaque(false);
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         setBorder(BorderFactory.createEmptyBorder(6, 14, 6, 14));
-        addItemListener(e -> {
-            setForeground(isSelected() ? Color.WHITE : Estilos.TEXTO);
-            setFont(getFont().deriveFont(isSelected() ? Font.BOLD : Font.PLAIN));
-        });
+        addItemListener(this);                        // el mismo botón cambia su letra al marcarse
         setForeground(Estilos.TEXTO);
+    }
+
+    @Override
+    public void itemStateChanged(ItemEvent e) {
+        setForeground(isSelected() ? Color.WHITE : Estilos.TEXTO);
+        setFont(getFont().deriveFont(isSelected() ? Font.BOLD : Font.PLAIN));
     }
 
     @Override

@@ -1,20 +1,10 @@
 package vista.recepcion;
 
-import modelo.Catalogo;
-import modelo.FranjaLibre;
 import modelo.ItemCatalogo;
-import modelo.PacienteResumen;
-import modelo.TurnoNuevo;
-import modelo.TurnoResumen;
-import servicio.CatalogoService;
-import servicio.PacienteService;
-import servicio.TurnoService;
-import util.Formato;
 import vista.comun.Aviso;
 import vista.comun.Boton;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
-import vista.comun.SegundoPlano;
 import vista.comun.TablaHelper;
 
 import javax.swing.BorderFactory;
@@ -33,20 +23,14 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
-/** Turnos sin cita (HU-09): asignar a la izquierda, turnos de hoy a la derecha. */
+/**
+ * Vista de turnos sin cita (HU-09): asignar a la izquierda, turnos de hoy a la derecha.
+ * Los eventos y la lógica están en controlador.ControladorTurnos.
+ */
 public class TurnosPanel extends Pantalla {
-    private final TurnoService turnos = new TurnoService();
-    private final CatalogoService catalogos = new CatalogoService();
-    private final PacienteService pacientes = new PacienteService();
-    private final Runnable irAAtencion;
-
     private final JTextField txtPaciente = new JTextField();
+    private final Boton btnBuscar = Boton.oscuro("Buscar");
     private final JLabel lblPaciente = Estilos.ayuda("Busque al paciente por su documento.");
     private final JComboBox<ItemCatalogo> cboEspecialidad = new JComboBox<>();
     private final JComboBox<ItemCatalogo> cboTipo = new JComboBox<>();
@@ -64,42 +48,17 @@ public class TurnosPanel extends Pantalla {
     private final JLabel lblConteo = Estilos.etiqueta(" ", Font.PLAIN, 13f, Estilos.TEXTO_SUAVE);
     private final Aviso avisoLista = new Aviso();
 
-    private PacienteResumen paciente;
-    private FranjaLibre medicoLibre;
-    private List<TurnoResumen> lista = new ArrayList<>();
-
-    public TurnosPanel(Runnable irAAtencion) {
+    public TurnosPanel() {
         super("Turnos sin cita", "Asigne un turno a quien llega sin cita y páselo a consulta (HU-09).");
-        this.irAAtencion = irAAtencion;
         setCuerpo(Estilos.dosColumnas(armarAsignar(), armarLista(), 0.37));
-    }
-
-    @Override
-    public void alMostrar() {
-        if (cboEspecialidad.getItemCount() == 0) {
-            SegundoPlano.ejecutar(this, () -> new Object[]{
-                    catalogos.listarActivos(Catalogo.ESPECIALIDAD), catalogos.listarActivos(Catalogo.TIPO_CONSULTA)}, d -> {
-                @SuppressWarnings("unchecked") List<ItemCatalogo> esp = (List<ItemCatalogo>) d[0];
-                @SuppressWarnings("unchecked") List<ItemCatalogo> tipos = (List<ItemCatalogo>) d[1];
-                esp.forEach(cboEspecialidad::addItem);
-                tipos.forEach(cboTipo::addItem);
-                buscarMedico();
-            });
-        }
-        cargarLista();
+        habilitarAcciones(false);
     }
 
     private JComponent armarAsignar() {
-        Boton btnBuscar = Boton.oscuro("Buscar");
-        btnBuscar.addActionListener(e -> buscarPaciente());
-        txtPaciente.addActionListener(e -> buscarPaciente());
         JPanel filaPaciente = new JPanel(new BorderLayout(8, 0));
         filaPaciente.setOpaque(false);
         filaPaciente.add(txtPaciente, BorderLayout.CENTER);
         filaPaciente.add(btnBuscar, BorderLayout.EAST);
-
-        cboEspecialidad.addActionListener(e -> buscarMedico());
-        btnAsignar.addActionListener(e -> asignar());
 
         // Recuadro turquesa claro con el médico libre, como en el mockup
         panelMedico.setLayout(new BoxLayout(panelMedico, BoxLayout.Y_AXIS));
@@ -147,10 +106,6 @@ public class TurnosPanel extends Pantalla {
         TablaHelper.anchos(tabla, 4, 28, 24, 24, 6, 14);
         TablaHelper.minimo(tabla, 0, 46);
         TablaHelper.minimo(tabla, 4, 62);
-        tabla.getSelectionModel().addListSelectionListener(e -> actualizarBotones());
-        btnPasar.addActionListener(e -> pasarAConsulta());
-        btnCancelar.addActionListener(e -> cancelar());
-        actualizarBotones();
 
         JPanel cabecera = new JPanel(new BorderLayout());
         cabecera.setOpaque(false);
@@ -180,117 +135,73 @@ public class TurnosPanel extends Pantalla {
         return derecha;
     }
 
-    private void buscarPaciente() {
-        String doc = txtPaciente.getText().trim();
-        if (doc.isEmpty()) {
-            lblPaciente.setText("Escriba el documento del paciente.");
-            return;
+    /** Muestra el médico libre ahora, o lo esconde si es null (HU-09 casos 1 y 2). */
+    public void mostrarMedicoLibre(String medico, String libreHasta) {
+        boolean hay = medico != null;
+        panelMedico.setVisible(hay);
+        btnAsignar.setEnabled(hay);
+        if (hay) {
+            lblMedico.setText(medico);
+            lblLibre.setText("Libre hasta las " + libreHasta);
         }
-        SegundoPlano.ejecutar(this, () -> pacientes.buscarPorDocumento(doc), (PacienteResumen p) -> {
-            paciente = p;
-            lblPaciente.setText(paciente == null
-                    ? "No hay paciente con ese documento. Regístrelo en Pacientes."
-                    : paciente.getNombreCompleto() + " · " + paciente.getCategoria());
-        });
+        revalidate();
     }
 
-    /** Pregunta qué médico de la especialidad está libre ahora (HU-09 casos 1 y 2). */
-    private void buscarMedico() {
-        ItemCatalogo esp = (ItemCatalogo) cboEspecialidad.getSelectedItem();
-        if (esp == null) {
-            return;
-        }
-        aviso.ocultar();
-        SegundoPlano.ejecutar(this, () -> turnos.medicoLibreAhora(esp.getId()), (FranjaLibre m) -> {
-            medicoLibre = m;
-            panelMedico.setVisible(medicoLibre != null);
-            btnAsignar.setEnabled(medicoLibre != null);
-            if (medicoLibre == null) {
-                aviso.error("No hay médicos de " + esp.getNombre() + " disponibles en este momento. "
-                        + "No se puede asignar el turno.");
-            } else {
-                lblMedico.setText(medicoLibre.getMedico());
-                lblLibre.setText("Libre hasta las " + Formato.hora(medicoLibre.getHora()));
-            }
-            revalidate();
-        });
+    /** "Pasar a consulta" y "Cancelar turno" solo sirven con un turno en espera elegido. */
+    public void habilitarAcciones(boolean habilitar) {
+        btnPasar.setEnabled(habilitar);
+        btnCancelar.setEnabled(habilitar);
     }
 
-    private void asignar() {
-        ItemCatalogo tipo = (ItemCatalogo) cboTipo.getSelectedItem();
-        if (paciente == null) {
-            aviso.error("Primero busque al paciente por su documento.");
-            return;
-        }
-        if (medicoLibre == null || tipo == null) {
-            aviso.error("Elija una especialidad con médico disponible y el tipo de consulta.");
-            return;
-        }
-        TurnoNuevo nuevo = new TurnoNuevo(paciente.getIdPersona(), medicoLibre.getIdMedico(), tipo.getId());
-        String nombre = paciente.getNombreCompleto();
-        String medico = medicoLibre.getMedico();
-        btnAsignar.setEnabled(false);
-        SegundoPlano.ejecutar(this, () -> turnos.asignar(nuevo), numero -> {
-            aviso.exito("Turno " + numero + " asignado. " + nombre + " queda en espera con " + medico + ".");
-            // Se agrega a la lista sin volver a consultar (igual que cambiarEstado). Con la BD real
-            // también sirve cargarLista(), porque el turno ya quedó guardado.
-            lista.add(new TurnoResumen(numero, numero, nombre, medico, tipo.getNombre(), LocalTime.now(), "en espera"));
-            pintarLista();
-        }, () -> btnAsignar.setEnabled(medicoLibre != null));
+    public void setPaciente(String texto) {
+        lblPaciente.setText(texto);
     }
 
-    private void cargarLista() {
-        SegundoPlano.ejecutar(this, () -> turnos.delDia(LocalDate.now()), l -> {
-            lista = new ArrayList<>(l);
-            pintarLista();
-        });
+    public void setConteo(String texto) {
+        lblConteo.setText(texto);
     }
 
-    private void pintarLista() {
-        modelo.setRowCount(0);
-        for (TurnoResumen t : lista) {
-            modelo.addRow(new Object[]{t.getNumTurno(), t.getPaciente(), t.getMedico(), t.getTipoConsulta(),
-                    Formato.hora(t.getHoraAsignacion()), t.getEstado()});
-        }
-        long enEspera = lista.stream().filter(t -> t.getEstado().equals("en espera")).count();
-        lblConteo.setText(Formato.fecha(LocalDate.now()) + " · " + enEspera + " en espera");
-        actualizarBotones();
+    public JTextField getTxtPaciente() {
+        return txtPaciente;
     }
 
-    private TurnoResumen turnoElegido() {
-        int fila = TablaHelper.filaModelo(tabla);
-        return fila < 0 ? null : lista.get(fila);
+    public Boton getBtnBuscar() {
+        return btnBuscar;
     }
 
-    private void actualizarBotones() {
-        TurnoResumen t = turnoElegido();
-        boolean enEspera = t != null && t.getEstado().equals("en espera");
-        btnPasar.setEnabled(enEspera);
-        btnCancelar.setEnabled(enEspera);
+    public JComboBox<ItemCatalogo> getCboEspecialidad() {
+        return cboEspecialidad;
     }
 
-    private void cambiarEstado(TurnoResumen t, String estado) {
-        lista.replaceAll(x -> x.getIdTurno() == t.getIdTurno() ? new TurnoResumen(x.getIdTurno(), x.getNumTurno(), x.getPaciente(),
-                x.getMedico(), x.getTipoConsulta(), x.getHoraAsignacion(), estado) : x);
-        pintarLista();
+    public JComboBox<ItemCatalogo> getCboTipo() {
+        return cboTipo;
     }
 
-    private void pasarAConsulta() {
-        TurnoResumen t = turnoElegido();
-        SegundoPlano.ejecutar(this, () -> turnos.iniciarAtencion(t.getIdTurno()), idAtencion -> {
-            cambiarEstado(t, "atendido");
-            irAAtencion.run();                          // la atención nueva se ve en Atención y caja
-        });
+    public Aviso getAviso() {
+        return aviso;
     }
 
-    private void cancelar() {
-        TurnoResumen t = turnoElegido();
-        SegundoPlano.ejecutar(this, () -> {
-            turnos.cancelar(t.getIdTurno());
-            return null;
-        }, x -> {
-            cambiarEstado(t, "cancelado");
-            avisoLista.info("Turno " + t.getNumTurno() + " cancelado.");
-        });
+    public Boton getBtnAsignar() {
+        return btnAsignar;
+    }
+
+    public DefaultTableModel getModelo() {
+        return modelo;
+    }
+
+    public JTable getTabla() {
+        return tabla;
+    }
+
+    public Boton getBtnPasar() {
+        return btnPasar;
+    }
+
+    public Boton getBtnCancelar() {
+        return btnCancelar;
+    }
+
+    public Aviso getAvisoLista() {
+        return avisoLista;
     }
 }

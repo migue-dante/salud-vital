@@ -59,10 +59,10 @@ public class PacienteService {
     /** Registra persona + paciente + subtipo + teléfonos en una sola transacción. Devuelve el id. */
     public int registrar(PacienteNuevo p) throws SQLException {
         validarSubtipo(p);                       // CORRECCIÓN ENTREGA 1 (obs. 3)
-        if (DATOS_DE_MENTIRA && PRUEBA.stream().anyMatch(x -> x.getDocumento().equals(p.getNumDocumento()))) {
-            throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.getNumDocumento() + ".");
-        }
         if (DATOS_DE_MENTIRA) {
+            if (buscarPorDocumento(p.getNumDocumento()) != null) {
+                throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.getNumDocumento() + ".");
+            }
             return 6;
         }
         try (Connection con = ConexionBD.getConnection()) {

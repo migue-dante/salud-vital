@@ -1,19 +1,12 @@
 package vista.direccion;
 
-import modelo.Catalogo;
-import modelo.ItemCatalogo;
-import modelo.TablaReporte;
 import modelo.TipoReporte;
-import servicio.CatalogoService;
-import servicio.ReporteService;
-import util.Validador;
 import vista.comun.Aviso;
 import vista.comun.BarraDelgada;
 import vista.comun.Boton;
 import vista.comun.CampoFecha;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
-import vista.comun.SegundoPlano;
 import vista.comun.TablaHelper;
 
 import javax.swing.BorderFactory;
@@ -39,19 +32,16 @@ import java.awt.Font;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.format.TextStyle;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * Reportes de dirección (HU-18 a HU-24): lista de reportes a la izquierda, filtros y resultado a la derecha.
- * Cada reporte muestra solo los filtros que usa.
+ * Vista de reportes de dirección (HU-18 a HU-24): lista de reportes a la izquierda, filtros y resultado a la derecha.
+ * Los eventos y la lógica (qué filtros usa cada reporte) están en controlador.ControladorReportes.
  */
 public class ReportesPanel extends Pantalla {
-    private final ReporteService servicio = new ReporteService();
-    private final CatalogoService catalogos = new CatalogoService();
-
     private final JList<TipoReporte> lista = new JList<>(TipoReporte.values());
 
     // Filtros (se muestran u ocultan según el reporte)
@@ -62,12 +52,13 @@ public class ReportesPanel extends Pantalla {
     private final JSpinner spnAnio = new JSpinner(new SpinnerNumberModel(LocalDate.now().getYear(), 2020, 2100, 1));
     private final JComboBox<String> cboMes = new JComboBox<>();
     private final JSpinner spnLimite = new JSpinner(new SpinnerNumberModel(5, 1, 50, 1));
-    private final Map<String, JComponent> filtros = new HashMap<>();
+    private final Map<String, JComponent> filtros = new LinkedHashMap<>();
 
     private final JLabel lblTitulo = Estilos.subtitulo(" ");
     private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura();
     private final JTable tabla = TablaHelper.tabla(modelo);
     private final Aviso aviso = new Aviso();
+    private final Boton btnGenerar = Boton.oscuro("Generar reporte");
 
     public ReportesPanel() {
         super("Reportes", "Elija un reporte, ajuste los filtros y genere la tabla de resultados (HU-18 a HU-24).");
@@ -77,19 +68,6 @@ public class ReportesPanel extends Pantalla {
         }
         cboMes.setSelectedIndex(LocalDate.now().getMonthValue() - 1);
         setCuerpo(Estilos.dosColumnas(armarLista(), armarResultado(), 0.27));
-    }
-
-    @Override
-    public void alMostrar() {
-        if (cboEspecialidad.getItemCount() == 0) {
-            SegundoPlano.ejecutar(this, () -> catalogos.listarActivos(Catalogo.ESPECIALIDAD), esp -> {
-                cboEspecialidad.addItem("Todas");
-                esp.forEach(cboEspecialidad::addItem);
-            });
-        }
-        if (lista.getSelectedIndex() < 0) {
-            lista.setSelectedIndex(0);
-        }
     }
 
     private JComponent armarLista() {
@@ -110,11 +88,6 @@ public class ReportesPanel extends Pantalla {
                         BorderFactory.createMatteBorder(0, 3, 0, 0, sel ? Estilos.TURQUESA : Color.WHITE),
                         BorderFactory.createEmptyBorder(10, 12, 10, 12)));
                 return c;
-            }
-        });
-        lista.addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting()) {
-                elegirReporte();
             }
         });
         JScrollPane scroll = new JScrollPane(lista,
@@ -142,8 +115,6 @@ public class ReportesPanel extends Pantalla {
         for (String clave : new String[]{"documento", "desde", "hasta", "especialidad", "anio", "mes", "limite"}) {
             barra.add(filtros.get(clave));
         }
-        Boton btnGenerar = Boton.oscuro("Generar reporte");
-        btnGenerar.addActionListener(e -> generar());
         JPanel boton = new JPanel(new BorderLayout());
         boton.setOpaque(false);
         boton.add(btnGenerar, BorderLayout.SOUTH);
@@ -162,96 +133,69 @@ public class ReportesPanel extends Pantalla {
         return p;
     }
 
-    /** Qué filtros usa cada reporte (según los criterios de aceptación de cada historia). */
-    private static List<String> filtrosDe(TipoReporte tipo) {
-        switch (tipo) {
-            case SERVICIOS_DISPONIBLES:
-                return List.of("especialidad"); // HU-18 caso 2
-            case CITAS_PACIENTE:
-                return List.of("documento", "desde", "hasta"); // HU-19
-            case INGRESOS_MENSUALES:
-                return List.of("anio", "mes"); // HU-20
-            case OCUPACION_MEDICOS:
-                return List.of("desde", "hasta", "especialidad"); // HU-21
-            case SERVICIOS_MAS_SOLICITADOS:
-                return List.of("desde", "hasta", "limite"); // HU-22
-            case TASA_CANCELACION:
-                return List.of("desde", "hasta", "especialidad"); // HU-23
-            case DEUDAS_PENDIENTES:
-                return List.of(); // HU-24 no pide filtros
-            default:
-                return List.of();
+    /** Muestra solo los filtros que usa el reporte elegido y deja el resultado en blanco. */
+    public void prepararReporte(String titulo, List<String> filtrosQueUsa) {
+        for (Map.Entry<String, JComponent> filtro : filtros.entrySet()) {
+            filtro.getValue().setVisible(filtrosQueUsa.contains(filtro.getKey()));
         }
-    }
-
-    private void elegirReporte() {
-        TipoReporte tipo = lista.getSelectedValue();
-        if (tipo == null) {
-            return;
-        }
-        List<String> usa = filtrosDe(tipo);
-        filtros.forEach((clave, campo) -> campo.setVisible(usa.contains(clave)));
-        lblTitulo.setText(tipo.toString());
+        lblTitulo.setText(titulo);
         modelo.setRowCount(0);
         modelo.setColumnCount(0);
         aviso.ocultar();
         revalidate();
         repaint();
-        if (!usa.contains("documento")) {      // los demás tienen filtros con valor por defecto: se ven de una vez
-            generar();
-        } else {
-            aviso.info("Escriba el documento del paciente y pulse Generar reporte.");
-        }
     }
 
-    private void generar() {
-        TipoReporte tipo = lista.getSelectedValue();
-        if (tipo == null) {
-            return;
-        }
-        Map<String, Object> valores = new HashMap<>();
-        List<String> usa = filtrosDe(tipo);
-        if (usa.contains("documento")) {
-            if (Validador.vacio(txtDocumento.getText())) {
-                aviso.error("Escriba el documento del paciente.");
-                return;
-            }
-            valores.put("documento", txtDocumento.getText().trim());
-        }
-        if (usa.contains("desde")) {
-            LocalDate desde = txtDesde.getFecha();
-            LocalDate hasta = txtHasta.getFecha();
-            if (hasta.isBefore(desde)) {
-                aviso.error("La fecha final no puede ser anterior a la inicial.");
-                return;
-            }
-            valores.put("desde", desde);
-            valores.put("hasta", hasta);
-        }
-        if (usa.contains("especialidad") && cboEspecialidad.getSelectedItem() instanceof ItemCatalogo esp) {
-            valores.put("idEspecialidad", esp.getId());
-        }
-        if (usa.contains("anio")) {
-            valores.put("anio", spnAnio.getValue());
-            valores.put("mes", cboMes.getSelectedIndex() + 1);
-        }
-        if (usa.contains("limite")) {
-            valores.put("limite", spnLimite.getValue());
-        }
-        aviso.ocultar();
-        SegundoPlano.ejecutar(this, () -> servicio.ejecutar(tipo, valores), this::mostrar);
-    }
-
-    private void mostrar(TablaReporte r) {
+    /** Pinta la tabla del resultado; la columna "Estado", si existe, sale como chip de color. */
+    public void mostrarResultado(List<String> columnas, List<Object[]> filas) {
         modelo.setRowCount(0);
-        modelo.setColumnIdentifiers(r.getColumnas().toArray());
-        r.getFilas().forEach(modelo::addRow);
-        int estado = r.getColumnas().indexOf("Estado");
+        modelo.setColumnIdentifiers(columnas.toArray());
+        for (Object[] fila : filas) {
+            modelo.addRow(fila);
+        }
+        int estado = columnas.indexOf("Estado");
         if (estado >= 0) {
             TablaHelper.columnaChip(tabla, estado);
         }
-        if (r.getFilas().isEmpty()) {                                    // HU-19 caso 3, HU-20 caso 2
-            aviso.info("No hay datos para esos filtros.");
-        }
+    }
+
+    public JList<TipoReporte> getLista() {
+        return lista;
+    }
+
+    public JTextField getTxtDocumento() {
+        return txtDocumento;
+    }
+
+    public CampoFecha getTxtDesde() {
+        return txtDesde;
+    }
+
+    public CampoFecha getTxtHasta() {
+        return txtHasta;
+    }
+
+    public JComboBox<Object> getCboEspecialidad() {
+        return cboEspecialidad;
+    }
+
+    public JSpinner getSpnAnio() {
+        return spnAnio;
+    }
+
+    public JComboBox<String> getCboMes() {
+        return cboMes;
+    }
+
+    public JSpinner getSpnLimite() {
+        return spnLimite;
+    }
+
+    public Boton getBtnGenerar() {
+        return btnGenerar;
+    }
+
+    public Aviso getAviso() {
+        return aviso;
     }
 }
