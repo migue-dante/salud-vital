@@ -17,8 +17,8 @@ import java.util.Optional;
  */
 public class PersonaDAO {
 
-    // Ficha -> ID: SQL_PERSONA_POR_DOCUMENTO | Parámetros: 1) tipo de documento (String) 2) número (String)
-    //          Devuelve: id_persona (ninguna fila si no existe)
+    // Ficha -> ID: SQL_PERSONA_POR_DOCUMENTO | Parámetros: 1) número de documento (String)
+    //          Devuelve: id_persona (ninguna fila si no existe). El número es único (uq_persona_documento).
     private static final String SQL_PERSONA_POR_DOCUMENTO = """
             /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
             """;
@@ -44,10 +44,9 @@ public class PersonaDAO {
             """;
 
     /** El id de la persona con ese documento, si ya existe (HU-05 caso 4: un empleado que llega como paciente). */
-    public Optional<Integer> idPorDocumento(Connection con, String tipo, String numero) throws SQLException {
+    public Optional<Integer> idPorDocumento(Connection con, String numero) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_POR_DOCUMENTO)) {
-            ps.setString(1, tipo);
-            ps.setString(2, numero);
+            ps.setString(1, numero);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(rs.getInt("id_persona")) : Optional.empty();
             }

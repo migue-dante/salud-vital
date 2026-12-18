@@ -103,7 +103,7 @@ Supertipo de PACIENTE y EMPLEADO. Una persona puede ser las dos cosas (especiali
 | --- | --- | --- | --- |
 | id_persona | INTEGER (identity) | No | pk_persona |
 | tipo_documento | VARCHAR(2) | No | ck_persona_tipo_documento: solo CC, TI, CE, PA o RC |
-| num_documento | VARCHAR(20) | No | uq_persona_documento: la pareja (tipo_documento, num_documento) no se repite |
+| num_documento | VARCHAR(20) | No | uq_persona_documento: el número no se repite (en el MER, num_documento es único; una TI pasa a CC con el mismo número) |
 | primer_nombre | VARCHAR(40) | No | |
 | segundo_nombre | VARCHAR(40) | Sí | |
 | primer_apellido | VARCHAR(40) | No | |
@@ -400,6 +400,6 @@ Una por atención. Una deuda es una factura pendiente (HU-12).
 
 1. **persona.fecha_nacimiento y persona.sexo aceptan nulos**, porque el formulario de médicos no los pide. Java los exige al registrar un paciente. La otra opción es agregarlos al formulario de médicos y dejarlos obligatorios.
 2. **empleado.salario acepta nulos** por la misma razón (ningún formulario lo pide). fecha_contratacion la pone Java con la fecha del día al crear un médico.
-3. **tipo_consulta y empresa llevan activo**, que no estaba en el borrador del plan, porque la pantalla de catálogos permite desactivar los cinco catálogos (HU-15 caso 2).
+3. **tipo_consulta y empresa llevan activo**, que no está en el MER corregido ni en el borrador del plan, porque la pantalla de catálogos permite desactivar los cinco catálogos (HU-15 caso 2). Si se deja, hay que agregar el óvalo activo a esas dos entidades del MER; si no, la pantalla no debe ofrecer "Desactivar" en esos dos catálogos.
 4. **Choque de citas:** solo validación en Java (ya está hecha) o además el índice único parcial uq_cita_medico_activa.
 5. **num_factura:** Java lo arma con el número siguiente dentro de la transacción de facturar (F-0001, F-0002…). uq_factura_numero impide que se repita.

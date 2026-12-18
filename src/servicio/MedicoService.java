@@ -97,8 +97,7 @@ public class MedicoService {
                 int id = m.idPersona();
                 if (id == 0) {
                     // Si la persona ya existe (por ejemplo, es paciente) se reutiliza: especialización solapada.
-                    Optional<Integer> existente = personaDAO.idPorDocumento(con, persona.tipoDocumento(),
-                            persona.numDocumento());
+                    Optional<Integer> existente = personaDAO.idPorDocumento(con, persona.numDocumento());
                     id = existente.isPresent() ? existente.get() : personaDAO.insertar(con, persona);
                     medicoDAO.insertarEmpleado(con, id);       // si ya era empleado, la llave primaria lo rechaza
                     medicoDAO.insertar(con, id, m.registroMedico().trim(), m.aniosExperiencia(), m.idSupervisor());

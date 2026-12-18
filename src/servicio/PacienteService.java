@@ -59,7 +59,7 @@ public class PacienteService {
         try (Connection con = ConexionBD.getConnection()) {
             con.setAutoCommit(false);                          // BEGIN: persona + teléfonos + paciente + subtipo
             try {
-                Optional<Integer> existente = personaDAO.idPorDocumento(con, p.tipoDocumento(), p.numDocumento());
+                Optional<Integer> existente = personaDAO.idPorDocumento(con, p.numDocumento());
                 int id;
                 if (existente.isPresent()) {
                     // HU-05 caso 4: la persona ya existe (por ejemplo, un empleado). Se reutiliza y solo
