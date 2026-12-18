@@ -1,6 +1,7 @@
 package servicio;
 
 import config.ConexionBD;
+import config.ModoDatos;
 import dao.PacienteDAO;
 import dao.PersonaDAO;
 import modelo.DatosPersona;
@@ -15,8 +16,7 @@ import java.util.List;
 
 /** Contrato 3: pacientes (HU-05). */
 public class PacienteService {
-    /** true mientras Kevin no entregue las consultas de pacientes (README, sección 4). */
-    private static final boolean DATOS_DE_MENTIRA = true;
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private static final List<PacienteResumen> PRUEBA = List.of(
             new PacienteResumen(1, "1112223334", "Ana María Torres Ruiz", SubtipoPaciente.AFILIADO),

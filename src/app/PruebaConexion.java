@@ -80,6 +80,26 @@ public class PruebaConexion {
             }
         }
         System.out.println(bien + " de " + EsquemaEsperado.TABLAS.size() + " tablas coinciden con el contrato.");
+        revisarVistas(meta);
+    }
+
+    /** Las consultas de los DAO usan las vistas de bd/04_vistas.sql: si falta una, la pantalla que la usa falla. */
+    private static void revisarVistas(DatabaseMetaData meta) throws SQLException {
+        Set<String> vistas = new LinkedHashSet<>();
+        try (ResultSet rs = meta.getTables(null, ESQUEMA_BD, "%", new String[]{"VIEW"})) {
+            while (rs.next()) {
+                vistas.add(rs.getString("TABLE_NAME"));
+            }
+        }
+        int bien = 0;
+        for (String v : EsquemaEsperado.VISTAS) {
+            if (vistas.contains(v)) {
+                bien++;
+            } else {
+                System.out.println("  FALTA LA VISTA  " + v + " (correr bd/04_vistas.sql)");
+            }
+        }
+        System.out.println(bien + " de " + EsquemaEsperado.VISTAS.size() + " vistas de bd/04_vistas.sql.");
     }
 
     private static Set<String> tablasDeLaBase(DatabaseMetaData meta) throws SQLException {

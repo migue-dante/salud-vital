@@ -20,6 +20,10 @@ public final class EsquemaEsperado {
 
     public static final Map<String, List<String>> TABLAS = new LinkedHashMap<>();
 
+    /** Las vistas de bd/04_vistas.sql. Varias consultas de los DAO las usan, así que tienen que existir. */
+    public static final List<String> VISTAS = List.of(
+            "v_medicos_especialidad", "v_citas_detalle", "v_atencion_detalle", "v_factura_total", "v_deudas");
+
     static {
         tabla("persona", "id_persona", "tipo_documento", "num_documento", "primer_nombre", "segundo_nombre",
                 "primer_apellido", "segundo_apellido", "fecha_nacimiento", "sexo", "email", "calle", "barrio", "ciudad");

@@ -1,6 +1,7 @@
 package servicio;
 
 import config.ConexionBD;
+import config.ModoDatos;
 import dao.MedicoDAO;
 import dao.PersonaDAO;
 import modelo.DatosPersona;
@@ -22,7 +23,8 @@ import java.util.Set;
 
 /** Contrato 3: médicos, especialidades, horarios y disponibilidad (HU-02, HU-16). */
 public class MedicoService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     /** Cada cuánto se ofrece una hora para agendar dentro de una franja del horario (08:00, 08:30, 09:00…). */
     public static final Duration DURACION_CITA = Duration.ofMinutes(30);

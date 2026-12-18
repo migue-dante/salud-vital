@@ -1,6 +1,7 @@
 package servicio;
 
 import config.ConexionBD;
+import config.ModoDatos;
 import dao.ConvenioDAO;
 import modelo.ConvenioNuevo;
 import modelo.ConvenioResumen;
@@ -15,7 +16,8 @@ import java.util.List;
 
 /** Contrato 3: convenios con empresas y sus descuentos por tipo de consulta (HU-03, HU-14). */
 public class ConvenioService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private final ConvenioDAO convenioDAO = new ConvenioDAO();
 

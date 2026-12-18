@@ -68,8 +68,8 @@ public final class MensajesBD {
         if ("23502".equals(codigo)) {                           // NOT NULL
             return "Falta un dato obligatorio.";
         }
-        if ("42P01".equals(codigo) || "42703".equals(codigo)) { // tabla o columna que no existe
-            return "La base no tiene la tabla o columna que se esperaba. Corra la Prueba de conexión para ver cuál.";
+        if ("42P01".equals(codigo) || "42703".equals(codigo)) { // tabla, vista o columna que no existe
+            return "La base no tiene una tabla, vista o columna que se esperaba. Corra la Prueba de conexión para ver cuál.";
         }
         if ("SV001".equals(codigo)) {                           // lanzado por dao.Sql: la constante sigue vacía
             return texto + ".";

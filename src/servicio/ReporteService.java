@@ -1,5 +1,6 @@
 package servicio;
 
+import config.ModoDatos;
 import dao.ReporteDAO;
 import modelo.TablaReporte;
 import modelo.TipoReporte;
@@ -13,7 +14,8 @@ import java.util.Map;
  * "desde", "hasta" (LocalDate), "documento" (String), "idEspecialidad" (Integer), "anio", "mes", "limite" (Integer).
  */
 public class ReporteService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private final ReporteDAO reporteDAO = new ReporteDAO();
 

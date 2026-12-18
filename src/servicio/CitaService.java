@@ -1,6 +1,7 @@
 package servicio;
 
 import config.ConexionBD;
+import config.ModoDatos;
 import dao.AtencionDAO;
 import dao.CitaDAO;
 import dao.FacturaDAO;
@@ -17,7 +18,8 @@ import java.util.List;
 
 /** Contrato 3: citas (HU-06 a HU-08). */
 public class CitaService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private final CitaDAO citaDAO = new CitaDAO();
     private final AtencionDAO atencionDAO = new AtencionDAO();

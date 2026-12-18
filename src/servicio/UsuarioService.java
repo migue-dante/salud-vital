@@ -1,5 +1,6 @@
 package servicio;
 
+import config.ModoDatos;
 import dao.UsuarioDAO;
 import modelo.EmpleadoSinUsuario;
 import modelo.UsuarioLogin;
@@ -13,8 +14,7 @@ import java.util.List;
 
 /** Contrato 3: login y administración de usuarios (HU-01, HU-17). */
 public class UsuarioService {
-    /** true mientras Kevin no entregue las consultas de usuarios. Usuarios de prueba: recepcion, admin, director; clave 1234. */
-    private static final boolean DATOS_DE_MENTIRA = true;
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private final UsuarioDAO usuarioDAO = new UsuarioDAO();
 
