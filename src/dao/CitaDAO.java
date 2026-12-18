@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Acceso a la tabla cita. El SQL lo entrega Kevin (catálogo de consultas).
+ * Acceso a la tabla cita. El SQL está en bd/03_consultas.sql (mismo ID que la constante).
  * Los métodos que reciben un Connection se usan dentro de una transacción del servicio:
  * no abren ni cierran la conexión, para que todo quede en el mismo commit o rollback.
  */
@@ -24,7 +24,12 @@ public class CitaDAO {
     // Ficha -> ID: SQL_CITA_CHOQUE | Parámetros: 1) id del médico (int) 2) fecha (LocalDate) 3) hora (LocalTime)
     //          Devuelve: cantidad (citas activas de ese médico en esa fecha y hora)
     private static final String SQL_CITA_CHOQUE = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT COUNT(*) AS cantidad
+            FROM cita
+            WHERE id_medico = ?
+              AND fecha = ?
+              AND hora_programada = ?
+              AND estado IN ('programada', 'en curso')
             """;
 
     // Ficha -> ID: SQL_CITA_INSERTAR | Parámetros: 1) id del paciente 2) id del médico 3) id del tipo de consulta
@@ -35,34 +40,55 @@ public class CitaDAO {
     //          Antes era el 4.º y la fecha y la hora iban en 5 y 6. La relación REGISTRA (RECEPCIONISTA–CITA)
     //          era una actividad operativa y RECEPCIONISTA un rol, así que la cita ya no tiene id_recepcionista.
     private static final String SQL_CITA_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO cita (id_paciente, id_medico, id_tipo_consulta, fecha, hora_programada, estado, fecha_creacion)
+            VALUES (?, ?, ?, ?, ?, 'programada', LOCALTIMESTAMP(0))
             """;
 
     // Ficha -> ID: SQL_CITA_CANCELAR | Parámetros: 1) motivo (String) 2) id de la cita (int)
     //          Hace: pasa a 'cancelada' solo si está 'programada', con la fecha de cancelación.
     //          Devuelve: filas afectadas (1 si se canceló, 0 si no estaba programada)
     private static final String SQL_CITA_CANCELAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE cita
+            SET estado = 'cancelada',
+                fecha_cancelacion = LOCALTIMESTAMP(0),
+                motivo_cancelacion = ?
+            WHERE id_cita = ?
+              AND estado = 'programada'
             """;
 
     // Ficha -> ID: SQL_CITA_LISTAR_DIA | Parámetros: 1) fecha (LocalDate)
     //          Devuelve: id_cita, hora_programada, paciente, medico, tipo_consulta, estado (ordenadas por hora)
     private static final String SQL_CITA_LISTAR_DIA = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT id_cita,
+                   hora_programada,
+                   paciente,
+                   medico,
+                   tipo_consulta,
+                   estado
+            FROM v_citas_detalle
+            WHERE fecha = ?
+            ORDER BY hora_programada, medico
             """;
 
     // Ficha -> ID: SQL_CITA_LLEGADA | Parámetros: 1) id de la cita (int)
     //          Hace: pasa a 'en curso' con la hora actual como hora_llegada, solo si está 'programada' (HU-08).
     //          Devuelve: filas afectadas (1 si se registró, 0 si la cita ya no estaba programada)
     private static final String SQL_CITA_LLEGADA = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE cita
+            SET estado = 'en curso',
+                hora_llegada = LOCALTIME(0)
+            WHERE id_cita = ?
+              AND estado = 'programada'
             """;
 
     // Ficha -> ID: SQL_CITA_NO_ASISTIO | Parámetros: 1) id de la cita (int)
     //          Hace: pasa a 'no asistio' solo si está 'programada' (HU-08 caso 3).
     //          Devuelve: filas afectadas (1 o 0)
     private static final String SQL_CITA_NO_ASISTIO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE cita
+            SET estado = 'no asistio'
+            WHERE id_cita = ?
+              AND estado = 'programada'
             """;
 
     /** true si el médico ya tiene una cita activa a esa hora (HU-06 caso 2). Va dentro de la transacción. */

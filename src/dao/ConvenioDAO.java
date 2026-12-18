@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Acceso a convenio y convenio_descuento (relación TIENE_DESCUENTO). HU-03, HU-04, HU-14. El SQL lo entrega Kevin.
+ * Acceso a convenio y convenio_descuento (relación TIENE_DESCUENTO). HU-03, HU-04, HU-14. El SQL está en bd/03_consultas.sql.
  * Los métodos que reciben un Connection son pasos de la transacción de ConvenioService.guardar.
  */
 public class ConvenioDAO {
@@ -24,38 +24,63 @@ public class ConvenioDAO {
     //          Devuelve: id_convenio, id_empresa, nombre, empresa (razón social), beneficios, fecha_inicio,
     //                    fecha_fin, activo (ordenados por nombre)
     private static final String SQL_CONVENIO_LISTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT c.id_convenio,
+                   c.id_empresa,
+                   c.nombre,
+                   e.razon_social AS empresa,
+                   c.beneficios,
+                   c.fecha_inicio,
+                   c.fecha_fin,
+                   c.activo
+            FROM convenio c
+            JOIN empresa e ON e.id_empresa = c.id_empresa
+            ORDER BY c.nombre
             """;
 
     // Ficha -> ID: SQL_CONVENIO_DESCUENTOS | Parámetros: 1) id del convenio (int)
     //          Devuelve: id_tipo_consulta, tipo_consulta (nombre), porcentaje
     private static final String SQL_CONVENIO_DESCUENTOS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT cd.id_tipo_consulta,
+                   tc.nombre AS tipo_consulta,
+                   cd.porcentaje
+            FROM convenio_descuento cd
+            JOIN tipo_consulta tc ON tc.id_tipo_consulta = cd.id_tipo_consulta
+            WHERE cd.id_convenio = ?
+            ORDER BY tc.nombre
             """;
 
     // Ficha -> ID: SQL_CONVENIO_INSERTAR | Parámetros: 1) id de la empresa 2) nombre 3) beneficios (o null)
     //          4) fecha_inicio (LocalDate) 5) fecha_fin (LocalDate)
     //          Hace: crea el convenio activo. El id_convenio generado lo pide Java.
     private static final String SQL_CONVENIO_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO convenio (id_empresa, nombre, beneficios, fecha_inicio, fecha_fin, activo)
+            VALUES (?, ?, ?, ?, ?, TRUE)
             """;
 
     // Ficha -> ID: SQL_CONVENIO_ACTUALIZAR | Parámetros: 1) id de la empresa 2) nombre 3) beneficios
     //          4) fecha_inicio 5) fecha_fin 6) id del convenio
     private static final String SQL_CONVENIO_ACTUALIZAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE convenio
+            SET id_empresa = ?,
+                nombre = ?,
+                beneficios = ?,
+                fecha_inicio = ?,
+                fecha_fin = ?
+            WHERE id_convenio = ?
             """;
 
     // Ficha -> ID: SQL_CONVENIO_BORRAR_DESCUENTOS | Parámetros: 1) id del convenio (int)
     //          Hace: borra todos los descuentos de ese convenio (se vuelven a insertar los de la pantalla).
     private static final String SQL_CONVENIO_BORRAR_DESCUENTOS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            DELETE FROM convenio_descuento
+            WHERE id_convenio = ?
             """;
 
     // Ficha -> ID: SQL_CONVENIO_INSERTAR_DESCUENTO | Parámetros: 1) id del convenio 2) id del tipo de consulta
     //          3) porcentaje (BigDecimal, de 0 a 100)
     private static final String SQL_CONVENIO_INSERTAR_DESCUENTO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO convenio_descuento (id_convenio, id_tipo_consulta, porcentaje)
+            VALUES (?, ?, ?)
             """;
 
     // Ficha -> ID: SQL_DESCUENTO_DEL_PACIENTE | Parámetros: 1) id del paciente (int) 2) id del tipo de consulta
@@ -63,7 +88,14 @@ public class ConvenioDAO {
     //          Devuelve: porcentaje del convenio del paciente para ese tipo de consulta, solo si el convenio
     //          está activo y la fecha está entre fecha_inicio y fecha_fin. Ninguna fila = sin descuento.
     private static final String SQL_DESCUENTO_DEL_PACIENTE = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT cd.porcentaje
+            FROM paciente_convenio pc
+            JOIN convenio co ON co.id_convenio = pc.id_convenio
+            JOIN convenio_descuento cd ON cd.id_convenio = pc.id_convenio
+            WHERE pc.id_persona = ?
+              AND cd.id_tipo_consulta = ?
+              AND co.activo
+              AND CAST(? AS DATE) BETWEEN co.fecha_inicio AND co.fecha_fin
             """;
 
     public List<ConvenioResumen> listar() throws SQLException {

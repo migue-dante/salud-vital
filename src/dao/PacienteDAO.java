@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Acceso a paciente y sus subtipos (paciente_afiliado, paciente_convenio). El SQL lo entrega Kevin.
+ * Acceso a paciente y sus subtipos (paciente_afiliado, paciente_convenio). El SQL está en bd/03_consultas.sql.
  * Los métodos que reciben un Connection son pasos de la transacción de PacienteService.registrar.
  */
 public class PacienteDAO {
@@ -25,38 +25,56 @@ public class PacienteDAO {
     //          de PACIENTE ('afiliado', 'particular' o 'convenio'), una columna de paciente.
     //          Ya no sale de un JOIN con una tabla tipo_paciente, que se eliminó del modelo.
     private static final String SQL_PACIENTE_BUSCAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT pa.id_persona,
+                   pe.num_documento,
+                   CONCAT_WS(' ', pe.primer_nombre, pe.segundo_nombre, pe.primer_apellido, pe.segundo_apellido) AS nombre_completo,
+                   pa.categoria
+            FROM paciente pa
+            JOIN persona pe ON pe.id_persona = pa.id_persona
+            WHERE CONCAT_WS(' ', pe.num_documento, pe.primer_nombre, pe.segundo_nombre, pe.primer_apellido, pe.segundo_apellido) ILIKE ?
+            ORDER BY pe.primer_apellido, pe.primer_nombre
             """;
 
     // Ficha -> ID: SQL_PACIENTE_POR_DOCUMENTO | Parámetros: 1) número de documento exacto (String)
     //          Devuelve: id_persona, num_documento, nombre_completo, categoria (ninguna fila si no es paciente)
     private static final String SQL_PACIENTE_POR_DOCUMENTO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT pa.id_persona,
+                   pe.num_documento,
+                   CONCAT_WS(' ', pe.primer_nombre, pe.segundo_nombre, pe.primer_apellido, pe.segundo_apellido) AS nombre_completo,
+                   pa.categoria
+            FROM paciente pa
+            JOIN persona pe ON pe.id_persona = pa.id_persona
+            WHERE pe.num_documento = ?
             """;
 
     // Ficha -> ID: SQL_PACIENTE_EXISTE | Parámetros: 1) id_persona (int)
     //          Devuelve: cantidad (1 si esa persona ya es paciente, 0 si no)
     private static final String SQL_PACIENTE_EXISTE = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT COUNT(*) AS cantidad
+            FROM paciente
+            WHERE id_persona = ?
             """;
 
     // Ficha -> ID: SQL_PACIENTE_INSERTAR | Parámetros: 1) id_persona (int) 2) categoria ('afiliado',
     //          'particular' o 'convenio') 3) id del codeudor (int o null)
     //          Hace: crea el paciente con la fecha de hoy como fecha_registro.
     private static final String SQL_PACIENTE_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO paciente (id_persona, categoria, fecha_registro, id_codeudor)
+            VALUES (?, ?, CURRENT_DATE, ?)
             """;
 
     // Ficha -> ID: SQL_PACIENTE_INSERTAR_AFILIADO | Parámetros: 1) id_persona (int) 2) id_aseguradora (int)
     //          3) num_afiliacion (String) 4) fecha_afiliacion (LocalDate). Subtipo AFILIADO (corrección 3).
     private static final String SQL_PACIENTE_INSERTAR_AFILIADO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO paciente_afiliado (id_persona, id_aseguradora, num_afiliacion, fecha_afiliacion)
+            VALUES (?, ?, ?, ?)
             """;
 
     // Ficha -> ID: SQL_PACIENTE_INSERTAR_CONVENIO | Parámetros: 1) id_persona (int) 2) id_convenio (int)
     //          Subtipo CONVENIO (corrección 3).
     private static final String SQL_PACIENTE_INSERTAR_CONVENIO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO paciente_convenio (id_persona, id_convenio)
+            VALUES (?, ?)
             """;
 
     public List<PacienteResumen> buscar(String texto) throws SQLException {
