@@ -12,7 +12,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /** Acceso a la tabla usuario. El SQL lo entrega Kevin (catálogo de consultas). */
 public class UsuarioDAO {
@@ -55,21 +54,22 @@ public class UsuarioDAO {
             /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
             """;
 
-    public Optional<UsuarioLogin> buscarParaLogin(String nombreUsuario) throws SQLException {
+    /** Devuelve el usuario con ese nombre, o null si no existe. */
+    public UsuarioLogin buscarParaLogin(String nombreUsuario) throws SQLException {
         try (Connection con = ConexionBD.getConnection();
              PreparedStatement ps = Sql.preparar(con, SQL_USUARIO_LOGIN)) {
             ps.setString(1, nombreUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    return Optional.empty();
+                    return null;
                 }
-                return Optional.of(new UsuarioLogin(
+                return new UsuarioLogin(
                         rs.getInt("id_usuario"),
                         rs.getInt("id_persona"),
                         nombreUsuario,
                         rs.getString("contrasena_hash"),
                         rs.getBoolean("activo"),
-                        Rol.desdeBD(rs.getString("rol"))));   // CORRECCIÓN ENTREGA 1 (obs. 4)
+                        Rol.desdeBD(rs.getString("rol")));    // CORRECCIÓN ENTREGA 1 (obs. 4)
             }
         }
     }
