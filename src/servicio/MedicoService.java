@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -85,6 +86,18 @@ public class MedicoService {
         for (HorarioMedico h : m.horarios()) {
             if (!h.desde().isBefore(h.hasta())) {
                 throw new IllegalArgumentException("En " + HorarioMedico.nombreDia(h.dia()) + " la hora de inicio debe ser antes de la de fin.");
+            }
+        }
+        // Dos franjas del mismo día no se pueden cruzar (la base solo revisa cada franja por separado).
+        List<HorarioMedico> enOrden = new ArrayList<>(m.horarios());
+        enOrden.sort(Comparator.comparing(HorarioMedico::dia).thenComparing(HorarioMedico::desde));
+        for (int i = 1; i < enOrden.size(); i++) {
+            HorarioMedico anterior = enOrden.get(i - 1);
+            HorarioMedico actual = enOrden.get(i);
+            if (anterior.dia() == actual.dia() && actual.desde().isBefore(anterior.hasta())) {
+                throw new IllegalArgumentException("En " + HorarioMedico.nombreDia(actual.dia())
+                        + " la franja que empieza a las " + actual.desde() + " se cruza con la que termina a las "
+                        + anterior.hasta() + ".");
             }
         }
         if (DATOS_DE_MENTIRA) {

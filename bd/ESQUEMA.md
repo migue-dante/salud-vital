@@ -392,6 +392,7 @@ Una por atención. Una deuda es una factura pendiente (HU-12).
 | La categoría del paciente coincide con su subtabla (afiliado → paciente_afiliado, convenio → paciente_convenio, particular → ninguna) | `PacienteService.validarSubtipo` y la transacción de `PacienteService.registrar` |
 | El descuento solo aplica si el convenio del paciente está activo y vigente hoy | consulta `SQL_DESCUENTO_DEL_PACIENTE` en `ConvenioDAO` |
 | La cita cae dentro del horario del médico y no choca con otra | `MedicoService.disponibles` y la transacción de `CitaService.agendar` |
+| Dos franjas del horario de un médico no se cruzan el mismo día | `MedicoService.guardar` (la base solo revisa cada franja por separado con ck_horario_medico_horas) |
 | Solo transiciones de estado válidas (programada → en curso, cancelada o no asistio; en curso → finalizada; en espera → atendido o cancelado; pendiente → pagada) | `EstadoCita.puedePasarA` y las consultas que cambian estado "solo si está en …" |
 | Solo se cargan servicios a una atención abierta (sin hora de fin) | transacción de `AtencionService.agregarCargo` |
 | No se factura sin hora de fin ni dos veces | transacción de `FacturaService.generarFactura` |
