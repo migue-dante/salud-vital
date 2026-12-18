@@ -54,11 +54,14 @@ public class CitaService {
         if (!DATOS_DE_MENTIRA) {
             return facturaDAO.deudaTotal(idPaciente);
         }
-        return switch (idPaciente) {                                   // DATOS DE MENTIRA
-            case 1 -> new BigDecimal("36000");
-            case 2 -> new BigDecimal("45000");
-            default -> BigDecimal.ZERO;
-        };
+        switch (idPaciente) {                                  // DATOS DE MENTIRA
+            case 1:
+                return new BigDecimal("36000");
+            case 2:
+                return new BigDecimal("45000");
+            default:
+                return BigDecimal.ZERO;
+        }
     }
 
     public List<CitaResumen> citasDelDia(LocalDate fecha) throws SQLException {

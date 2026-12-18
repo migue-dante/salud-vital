@@ -164,15 +164,24 @@ public class ReportesPanel extends Pantalla {
 
     /** Qué filtros usa cada reporte (según los criterios de aceptación de cada historia). */
     private static List<String> filtrosDe(TipoReporte tipo) {
-        return switch (tipo) {
-            case SERVICIOS_DISPONIBLES -> List.of("especialidad");                  // HU-18 caso 2
-            case CITAS_PACIENTE -> List.of("documento", "desde", "hasta");          // HU-19
-            case INGRESOS_MENSUALES -> List.of("anio", "mes");                      // HU-20
-            case OCUPACION_MEDICOS -> List.of("desde", "hasta", "especialidad");    // HU-21
-            case SERVICIOS_MAS_SOLICITADOS -> List.of("desde", "hasta", "limite");  // HU-22
-            case TASA_CANCELACION -> List.of("desde", "hasta", "especialidad");     // HU-23
-            case DEUDAS_PENDIENTES -> List.of();                                    // HU-24 no pide filtros
-        };
+        switch (tipo) {
+            case SERVICIOS_DISPONIBLES:
+                return List.of("especialidad"); // HU-18 caso 2
+            case CITAS_PACIENTE:
+                return List.of("documento", "desde", "hasta"); // HU-19
+            case INGRESOS_MENSUALES:
+                return List.of("anio", "mes"); // HU-20
+            case OCUPACION_MEDICOS:
+                return List.of("desde", "hasta", "especialidad"); // HU-21
+            case SERVICIOS_MAS_SOLICITADOS:
+                return List.of("desde", "hasta", "limite"); // HU-22
+            case TASA_CANCELACION:
+                return List.of("desde", "hasta", "especialidad"); // HU-23
+            case DEUDAS_PENDIENTES:
+                return List.of(); // HU-24 no pide filtros
+            default:
+                return List.of();
+        }
     }
 
     private void elegirReporte() {

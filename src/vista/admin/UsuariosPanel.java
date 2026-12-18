@@ -127,11 +127,16 @@ public class UsuariosPanel extends Pantalla {
     }
 
     private static String textoRol(Rol rol) {
-        return switch (rol) {
-            case RECEPCIONISTA -> "recepcionista";
-            case ADMINISTRADOR -> "administrador";
-            case DIRECTOR -> "director";
-        };
+        switch (rol) {
+            case RECEPCIONISTA:
+                return "recepcionista";
+            case ADMINISTRADOR:
+                return "administrador";
+            case DIRECTOR:
+                return "director";
+            default:
+                return "";
+        }
     }
 
     private void cargar() {

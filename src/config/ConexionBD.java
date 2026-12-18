@@ -56,7 +56,7 @@ public final class ConexionBD {
         return leerArchivo().getProperty(nombre);
     }
 
-    private static synchronized Properties leerArchivo() {
+    private static Properties leerArchivo() {
         if (archivo == null) {
             archivo = new Properties();
             if (Files.exists(ARCHIVO)) {

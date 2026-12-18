@@ -15,8 +15,15 @@ public final class Validador {
     }
 
     public static boolean soloDigitos(String s, int min, int max) {
-        return s != null && s.length() >= min && s.length() <= max
-                && s.chars().allMatch(Character::isDigit);
+        if (s == null || s.length() < min || s.length() > max) {
+            return false;
+        }
+        for (int i = 0; i < s.length(); i++) {
+            if (!Character.isDigit(s.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static boolean correoValido(String s) {

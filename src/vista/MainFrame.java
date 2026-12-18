@@ -53,7 +53,7 @@ public class MainFrame extends JFrame {
 
         armarMenu();
         switch (Sesion.getRol()) {
-            case RECEPCIONISTA -> {
+            case RECEPCIONISTA:
                 CitasPanel citas = new CitasPanel();
                 AtencionPanel atencion = new AtencionPanel();
                 agregar("Pacientes", new PacientesPanel());
@@ -65,15 +65,17 @@ public class MainFrame extends JFrame {
                 agregar("Citas", citas);
                 agregar("Turnos", new TurnosPanel(() -> mostrar("Atención y caja")));
                 agregar("Atención y caja", atencion);
-            }
-            case ADMINISTRADOR -> {
+                break;
+            case ADMINISTRADOR:
                 agregar("Médicos", new MedicosPanel());
                 agregar("Catálogos", new CatalogosPanel());
                 agregar("Tarifas", new TarifasPanel());
                 agregar("Convenios", new ConveniosPanel());
                 agregar("Usuarios", new UsuariosPanel());
-            }
-            case DIRECTOR -> agregar("Reportes", new ReportesPanel());
+                break;
+            case DIRECTOR:
+                agregar("Reportes", new ReportesPanel());
+                break;
         }
 
         Boton salir = new Boton("Cerrar sesión", Boton.Tipo.MENU);
@@ -129,11 +131,16 @@ public class MainFrame extends JFrame {
     }
 
     private static String nombrePerfil(Rol rol) {
-        return switch (rol) {
-            case RECEPCIONISTA -> "Recepcionista";
-            case ADMINISTRADOR -> "Administrador";
-            case DIRECTOR -> "Dirección";
-        };
+        switch (rol) {
+            case RECEPCIONISTA:
+                return "Recepcionista";
+            case ADMINISTRADOR:
+                return "Administrador";
+            case DIRECTOR:
+                return "Dirección";
+            default:
+                return "";
+        }
     }
 
     private void agregar(String nombre, Pantalla pantalla) {

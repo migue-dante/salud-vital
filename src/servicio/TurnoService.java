@@ -12,14 +12,12 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Contrato 3: turnos de pacientes sin cita (HU-09). */
 public class TurnoService {
     private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
 
-    private static final AtomicInteger SIGUIENTE = new AtomicInteger(8);   // DATOS DE MENTIRA
+    private static int siguiente = 8;                             // DATOS DE MENTIRA
 
     private final TurnoDAO turnoDAO = new TurnoDAO();
     private final AtencionDAO atencionDAO = new AtencionDAO();
@@ -31,7 +29,9 @@ public class TurnoService {
      */
     public int asignar(TurnoNuevo t) throws SQLException {
         if (DATOS_DE_MENTIRA) {
-            return SIGUIENTE.getAndIncrement();
+            int numero = siguiente;
+            siguiente = siguiente + 1;
+            return numero;
         }
         LocalDate hoy = LocalDate.now();
         try (Connection con = ConexionBD.getConnection()) {
@@ -48,17 +48,20 @@ public class TurnoService {
         }
     }
 
-    /** El médico de esa especialidad que está libre ahora mismo, si hay alguno (HU-09 casos 1 y 2). */
-    public Optional<FranjaLibre> medicoLibreAhora(int idEspecialidad) throws SQLException {
+    /** El médico de esa especialidad que está libre ahora mismo, o null si no hay (HU-09 casos 1 y 2). */
+    public FranjaLibre medicoLibreAhora(int idEspecialidad) throws SQLException {
         LocalDate hoy = LocalDate.now();
         if (!DATOS_DE_MENTIRA) {
             return turnoDAO.medicoLibre(idEspecialidad, hoy, LocalTime.now().withSecond(0).withNano(0));
         }
-        return switch (idEspecialidad) {                       // DATOS DE MENTIRA
-            case 1 -> Optional.of(new FranjaLibre(201, "Jorge Iván Rendón Castro", hoy, LocalTime.of(10, 30)));
-            case 2 -> Optional.of(new FranjaLibre(203, "Santiago Ospina Mora", hoy, LocalTime.of(11, 0)));
-            default -> Optional.empty();
-        };
+        switch (idEspecialidad) {                              // DATOS DE MENTIRA
+            case 1:
+                return new FranjaLibre(201, "Jorge Iván Rendón Castro", hoy, LocalTime.of(10, 30));
+            case 2:
+                return new FranjaLibre(203, "Santiago Ospina Mora", hoy, LocalTime.of(11, 0));
+            default:
+                return null;
+        }
     }
 
     public List<TurnoResumen> delDia(LocalDate fecha) throws SQLException {

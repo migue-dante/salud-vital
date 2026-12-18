@@ -248,7 +248,7 @@ public class PacientesPanel extends Pantalla {
             return;
         }
         SegundoPlano.ejecutar(this, () -> servicio.buscarPorDocumento(doc), encontrado -> {
-            codeudor = encontrado.orElse(null);
+            codeudor = encontrado;
             lblCodeudor.setText(codeudor == null
                     ? "No hay un paciente con ese documento."
                     : "Codeudor: " + codeudor.getNombreCompleto());
@@ -285,17 +285,20 @@ public class PacientesPanel extends Pantalla {
             return "El correo no tiene un formato válido.";
         }
         switch (segCategoria.getSeleccion()) {
-            case 0 -> {                                                      // afiliado (HU-05 caso 1)
+            case 0:
+                                                      // afiliado (HU-05 caso 1)
                 if (cboAseguradora.getSelectedItem() == null || Validador.vacio(txtNumAfiliacion.getText())) {
                     return "Un afiliado necesita aseguradora, número y fecha de afiliación.";
                 }
-            }
-            case 2 -> {                                                      // convenio (HU-05 caso 2)
+                break;
+            case 2:
+                                                      // convenio (HU-05 caso 2)
                 if (cboConvenio.getSelectedItem() == null) {
                     return "Elija el convenio empresarial del paciente.";
                 }
-            }
-            default -> { }                                                   // particular: nada extra
+                break;
+            default:
+                break;
         }
         if (!Validador.vacio(txtCodeudor.getText()) && codeudor == null) {
             return "Busque el codeudor con el botón Buscar, o deje el campo vacío.";

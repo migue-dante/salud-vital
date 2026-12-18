@@ -229,7 +229,10 @@ public class MedicosPanel extends Pantalla {
             return;
         }
         MedicoResumen elegido = lista.get(fila);
-        SegundoPlano.ejecutar(this, () -> medicos.cargar(elegido.getIdPersona()), opcional -> opcional.ifPresent(m -> {
+        SegundoPlano.ejecutar(this, () -> medicos.cargar(elegido.getIdPersona()), m -> {
+            if (m == null) {
+                return;
+            }
             idActual = m.getIdPersona();
             activoActual = elegido.isActivo();
             lblTitulo.setText(elegido.getNombreCompleto());
@@ -255,7 +258,7 @@ public class MedicosPanel extends Pantalla {
             btnActivo.setText(activoActual ? "Desactivar" : "Activar");
             btnActivo.setVisible(true);
             aviso.ocultar();
-        }));
+        });
     }
 
     private void limpiar() {

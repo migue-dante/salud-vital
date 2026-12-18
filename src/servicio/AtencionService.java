@@ -61,7 +61,11 @@ public class AtencionService {
             if (FIN.containsKey(idAtencion)) {
                 throw new IllegalArgumentException(ATENCION_CERRADA);
             }
-            List<Cargo> lista = CARGOS.computeIfAbsent(idAtencion, k -> new ArrayList<>());
+            List<Cargo> lista = CARGOS.get(idAtencion);
+            if (lista == null) {
+                lista = new ArrayList<>();
+                CARGOS.put(idAtencion, lista);
+            }
             lista.add(new Cargo(lista.size() + 1, servicio, cantidad, precio));
             return;
         }

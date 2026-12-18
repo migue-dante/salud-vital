@@ -67,8 +67,12 @@ public class UsuarioService {
         if (u.getRol() == null) {
             throw new IllegalArgumentException("Elija el rol del usuario.");
         }
-        if (DATOS_DE_MENTIRA && listar().stream().anyMatch(x -> x.getNombreUsuario().equalsIgnoreCase(u.getNombreUsuario()))) {
-            throw new IllegalArgumentException("Ese nombre de usuario ya está en uso.");   // HU-17 caso 2
+        if (DATOS_DE_MENTIRA) {
+            for (UsuarioResumen x : listar()) {
+                if (x.getNombreUsuario().equalsIgnoreCase(u.getNombreUsuario())) {
+                    throw new IllegalArgumentException("Ese nombre de usuario ya está en uso.");   // HU-17 caso 2
+                }
+            }
         }
         if (DATOS_DE_MENTIRA) {
             return 99;

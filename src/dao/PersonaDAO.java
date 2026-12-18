@@ -8,7 +8,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Acceso a persona y telefono_persona (supertipo de PACIENTE y EMPLEADO). El SQL lo entrega Kevin.
@@ -43,12 +42,15 @@ public class PersonaDAO {
             /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
             """;
 
-    /** El id de la persona con ese documento, si ya existe (HU-05 caso 4: un empleado que llega como paciente). */
-    public Optional<Integer> idPorDocumento(Connection con, String numero) throws SQLException {
+    /** El id de la persona con ese documento, o null si no existe (HU-05 caso 4: un empleado que llega como paciente). */
+    public Integer idPorDocumento(Connection con, String numero) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_POR_DOCUMENTO)) {
             ps.setString(1, numero);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(rs.getInt("id_persona")) : Optional.empty();
+                if (rs.next()) {
+                    return rs.getInt("id_persona");
+                }
+                return null;
             }
         }
     }

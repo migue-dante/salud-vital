@@ -448,8 +448,8 @@ public class AtencionPanel extends Pantalla {
             return;
         }
         SegundoPlano.ejecutar(this, () -> {
-            Optional<PacienteResumen> p = pacientes.buscarPorDocumento(doc.trim());
-            return new Object[]{p.orElse(null), p.isPresent() ? facturas.pendientes(p.get().getIdPersona()) : List.of()};
+            PacienteResumen p = pacientes.buscarPorDocumento(doc.trim());
+            return new Object[]{p, p != null ? facturas.pendientes(p.getIdPersona()) : List.of()};
         }, d -> {
             PacienteResumen p = (PacienteResumen) d[0];
             @SuppressWarnings("unchecked") List<FacturaPendiente> pendientes = (List<FacturaPendiente>) d[1];

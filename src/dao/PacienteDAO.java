@@ -12,7 +12,6 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Acceso a paciente y sus subtipos (paciente_afiliado, paciente_convenio). El SQL lo entrega Kevin.
@@ -74,12 +73,16 @@ public class PacienteDAO {
         return lista;
     }
 
-    public Optional<PacienteResumen> porDocumento(String documento) throws SQLException {
+    /** El paciente con ese documento, o null si no es paciente. */
+    public PacienteResumen porDocumento(String documento) throws SQLException {
         try (Connection con = ConexionBD.getConnection();
              PreparedStatement ps = Sql.preparar(con, SQL_PACIENTE_POR_DOCUMENTO)) {
             ps.setString(1, documento);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(mapear(rs)) : Optional.empty();
+                if (rs.next()) {
+                    return mapear(rs);
+                }
+                return null;
             }
         }
     }

@@ -270,9 +270,9 @@ public class CitasPanel extends Pantalla {
             return;
         }
         SegundoPlano.ejecutar(this, () -> {
-            Optional<PacienteResumen> p = pacientes.buscarPorDocumento(doc);
-            BigDecimal deuda = p.isPresent() ? citas.deudaPendiente(p.get().getIdPersona()) : BigDecimal.ZERO;
-            return new Object[]{p.orElse(null), deuda};
+            PacienteResumen p = pacientes.buscarPorDocumento(doc);
+            BigDecimal deuda = p != null ? citas.deudaPendiente(p.getIdPersona()) : BigDecimal.ZERO;
+            return new Object[]{p, deuda};
         }, d -> {
             paciente = (PacienteResumen) d[0];
             BigDecimal deuda = (BigDecimal) d[1];

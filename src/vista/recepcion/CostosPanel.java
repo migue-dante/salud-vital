@@ -219,8 +219,8 @@ public class CostosPanel extends Pantalla {
             aviso.alerta("Escriba el documento del paciente.");
             return;
         }
-        SegundoPlano.ejecutar(this, () -> pacientes.buscarPorDocumento(doc), (Optional<PacienteResumen> p) -> {
-            paciente = p.orElse(null);
+        SegundoPlano.ejecutar(this, () -> pacientes.buscarPorDocumento(doc), (PacienteResumen p) -> {
+            paciente = p;
             if (paciente == null) {                                           // HU-04 caso 3
                 panelPaciente.setVisible(false);
                 panelDesglose.setVisible(false);

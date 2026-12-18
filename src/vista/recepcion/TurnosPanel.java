@@ -186,8 +186,8 @@ public class TurnosPanel extends Pantalla {
             lblPaciente.setText("Escriba el documento del paciente.");
             return;
         }
-        SegundoPlano.ejecutar(this, () -> pacientes.buscarPorDocumento(doc), (Optional<PacienteResumen> p) -> {
-            paciente = p.orElse(null);
+        SegundoPlano.ejecutar(this, () -> pacientes.buscarPorDocumento(doc), (PacienteResumen p) -> {
+            paciente = p;
             lblPaciente.setText(paciente == null
                     ? "No hay paciente con ese documento. Regístrelo en Pacientes."
                     : paciente.getNombreCompleto() + " · " + paciente.getCategoria());
@@ -201,8 +201,8 @@ public class TurnosPanel extends Pantalla {
             return;
         }
         aviso.ocultar();
-        SegundoPlano.ejecutar(this, () -> turnos.medicoLibreAhora(esp.getId()), (Optional<FranjaLibre> m) -> {
-            medicoLibre = m.orElse(null);
+        SegundoPlano.ejecutar(this, () -> turnos.medicoLibreAhora(esp.getId()), (FranjaLibre m) -> {
+            medicoLibre = m;
             panelMedico.setVisible(medicoLibre != null);
             btnAsignar.setEnabled(medicoLibre != null);
             if (medicoLibre == null) {

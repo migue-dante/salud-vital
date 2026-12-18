@@ -55,7 +55,13 @@ public class CatalogoService {
 
     /** Solo los activos: son los que salen en las listas de selección (HU-15 caso 1). */
     public List<ItemCatalogo> listarActivos(Catalogo tipo) throws SQLException {
-        return listar(tipo).stream().filter(ItemCatalogo::isActivo).toList();
+        List<ItemCatalogo> activos = new ArrayList<>();
+        for (ItemCatalogo i : listar(tipo)) {
+            if (i.isActivo()) {
+                activos.add(i);
+            }
+        }
+        return activos;
     }
 
     /** Crea (id = 0) o modifica un registro. El nombre no se puede repetir dentro del mismo catálogo. */
@@ -75,11 +81,20 @@ public class CatalogoService {
             }
         }
         if (item.getId() == 0) {
-            int nuevoId = lista.stream().mapToInt(ItemCatalogo::getId).max().orElse(0) + 1;
+            int nuevoId = 1;
+            for (ItemCatalogo i : lista) {
+                if (i.getId() >= nuevoId) {
+                    nuevoId = i.getId() + 1;
+                }
+            }
             lista.add(new ItemCatalogo(nuevoId, item.getNombre().trim(), item.getDetalle(), true));
             return nuevoId;
         }
-        lista.replaceAll(i -> i.getId() == item.getId() ? item : i);
+        for (int k = 0; k < lista.size(); k++) {
+            if (lista.get(k).getId() == item.getId()) {
+                lista.set(k, item);
+            }
+        }
         return item.getId();
     }
 
@@ -89,7 +104,13 @@ public class CatalogoService {
             catalogoDAO.cambiarActivo(tipo, id, activo);
             return;
         }
-        DATOS.get(tipo).replaceAll(i -> i.getId() == id ? new ItemCatalogo(i.getId(), i.getNombre(), i.getDetalle(), activo) : i);
+        List<ItemCatalogo> lista = DATOS.get(tipo);
+        for (int k = 0; k < lista.size(); k++) {
+            ItemCatalogo i = lista.get(k);
+            if (i.getId() == id) {
+                lista.set(k, new ItemCatalogo(i.getId(), i.getNombre(), i.getDetalle(), activo));
+            }
+        }
     }
 
     /** Nuevo costo de un tipo de consulta (HU-13). Las facturas viejas no cambian porque guardan su propio valor. */
@@ -99,22 +120,38 @@ public class CatalogoService {
         }
         if (!DATOS_DE_MENTIRA) {
             // Se reusa SQL_TIPO_CONSULTA_ACTUALIZAR con el mismo nombre: así Kevin no escribe otra consulta.
-            ItemCatalogo actual = listar(Catalogo.TIPO_CONSULTA).stream()
-                    .filter(i -> i.getId() == idTipoConsulta).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("No existe ese tipo de consulta."));
+            ItemCatalogo actual = buscarTipoConsulta(idTipoConsulta);
+            if (actual == null) {
+                throw new IllegalArgumentException("No existe ese tipo de consulta.");
+            }
             catalogoDAO.actualizar(Catalogo.TIPO_CONSULTA, idTipoConsulta, actual.getNombre(), costo.toPlainString());
             return;
         }
-        DATOS.get(Catalogo.TIPO_CONSULTA).replaceAll(i -> i.getId() == idTipoConsulta
-                ? new ItemCatalogo(i.getId(), i.getNombre(), costo.toPlainString(), i.isActivo()) : i);
+        List<ItemCatalogo> tipos = DATOS.get(Catalogo.TIPO_CONSULTA);
+        for (int k = 0; k < tipos.size(); k++) {
+            ItemCatalogo i = tipos.get(k);
+            if (i.getId() == idTipoConsulta) {
+                tipos.set(k, new ItemCatalogo(i.getId(), i.getNombre(), costo.toPlainString(), i.isActivo()));
+            }
+        }
     }
 
     /** Costo vigente de un tipo de consulta. */
     public BigDecimal costoDe(int idTipoConsulta) throws SQLException {
-        return listar(Catalogo.TIPO_CONSULTA).stream()
-                .filter(i -> i.getId() == idTipoConsulta)
-                .map(i -> new BigDecimal(i.getDetalle()))
-                .findFirst()
-                .orElse(BigDecimal.ZERO);
+        ItemCatalogo tipo = buscarTipoConsulta(idTipoConsulta);
+        if (tipo == null) {
+            return BigDecimal.ZERO;
+        }
+        return new BigDecimal(tipo.getDetalle());
+    }
+
+    /** El tipo de consulta con ese id, o null si no existe. */
+    private ItemCatalogo buscarTipoConsulta(int idTipoConsulta) throws SQLException {
+        for (ItemCatalogo i : listar(Catalogo.TIPO_CONSULTA)) {
+            if (i.getId() == idTipoConsulta) {
+                return i;
+            }
+        }
+        return null;
     }
 }
