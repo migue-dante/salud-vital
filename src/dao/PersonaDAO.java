@@ -1,0 +1,107 @@
+package dao;
+
+import modelo.DatosPersona;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Acceso a persona y telefono_persona (supertipo de PACIENTE y EMPLEADO). El SQL lo entrega Kevin.
+ * Todos los métodos son pasos de una transacción (registrar paciente o guardar médico): reciben el
+ * Connection del servicio y no lo cierran.
+ */
+public class PersonaDAO {
+
+    // Ficha -> ID: SQL_PERSONA_POR_DOCUMENTO | Parámetros: 1) tipo de documento (String) 2) número (String)
+    //          Devuelve: id_persona (ninguna fila si no existe)
+    private static final String SQL_PERSONA_POR_DOCUMENTO = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_PERSONA_INSERTAR | Parámetros: 1) tipo_documento 2) num_documento 3) primer_nombre
+    //          4) segundo_nombre (o null) 5) primer_apellido 6) segundo_apellido (o null) 7) fecha_nacimiento
+    //          (LocalDate o null) 8) sexo ('F', 'M' o null) 9) email (o null) 10) calle 11) barrio 12) ciudad
+    //          (las tres o null). Hace: crea la persona. El id_persona generado lo pide Java.
+    private static final String SQL_PERSONA_INSERTAR = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_PERSONA_INSERTAR_TELEFONO | Parámetros: 1) id_persona (int) 2) teléfono (String)
+    private static final String SQL_PERSONA_INSERTAR_TELEFONO = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_PERSONA_ACTUALIZAR_BASICOS | Parámetros: 1) tipo_documento 2) num_documento
+    //          3) primer_nombre 4) segundo_nombre (o null) 5) primer_apellido 6) segundo_apellido (o null)
+    //          7) id_persona. Hace: corrige documento y nombre (formulario de médicos, HU-16).
+    private static final String SQL_PERSONA_ACTUALIZAR_BASICOS = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    /** El id de la persona con ese documento, si ya existe (HU-05 caso 4: un empleado que llega como paciente). */
+    public Optional<Integer> idPorDocumento(Connection con, String tipo, String numero) throws SQLException {
+        try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_POR_DOCUMENTO)) {
+            ps.setString(1, tipo);
+            ps.setString(2, numero);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(rs.getInt("id_persona")) : Optional.empty();
+            }
+        }
+    }
+
+    /** Crea la persona y devuelve su id. */
+    public int insertar(Connection con, DatosPersona p) throws SQLException {
+        try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_INSERTAR, new String[]{"id_persona"})) {
+            ps.setString(1, p.tipoDocumento());
+            ps.setString(2, p.numDocumento());
+            ps.setString(3, p.primerNombre());
+            ps.setString(4, p.segundoNombre());            // setString con null deja la columna vacía
+            ps.setString(5, p.primerApellido());
+            ps.setString(6, p.segundoApellido());
+            ps.setObject(7, p.fechaNacimiento(), Types.DATE);   // con el tipo, un null también entra bien
+            ps.setString(8, p.sexo());
+            ps.setString(9, p.email());
+            ps.setString(10, p.calle());
+            ps.setString(11, p.barrio());
+            ps.setString(12, p.ciudad());
+            ps.executeUpdate();
+            try (ResultSet llaves = ps.getGeneratedKeys()) {
+                llaves.next();
+                return llaves.getInt(1);
+            }
+        }
+    }
+
+    /** Guarda los teléfonos (atributo multivaluado) en un solo viaje a la base con addBatch. */
+    public void insertarTelefonos(Connection con, int idPersona, List<String> telefonos) throws SQLException {
+        if (telefonos == null || telefonos.isEmpty()) {
+            return;
+        }
+        try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_INSERTAR_TELEFONO)) {
+            for (String t : telefonos) {
+                ps.setInt(1, idPersona);
+                ps.setString(2, t);
+                ps.addBatch();
+            }
+            ps.executeBatch();
+        }
+    }
+
+    public void actualizarBasicos(Connection con, int idPersona, DatosPersona p) throws SQLException {
+        try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_ACTUALIZAR_BASICOS)) {
+            ps.setString(1, p.tipoDocumento());
+            ps.setString(2, p.numDocumento());
+            ps.setString(3, p.primerNombre());
+            ps.setString(4, p.segundoNombre());
+            ps.setString(5, p.primerApellido());
+            ps.setString(6, p.segundoApellido());
+            ps.setInt(7, idPersona);
+            ps.executeUpdate();
+        }
+    }
+}

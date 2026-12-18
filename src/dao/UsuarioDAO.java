@@ -1,13 +1,17 @@
 package dao;
 
 import config.ConexionBD;
+import modelo.EmpleadoSinUsuario;
 import modelo.UsuarioLogin;
+import modelo.UsuarioResumen;
 import seguridad.Rol;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /** Acceso a la tabla usuario. El SQL lo entrega Kevin (catálogo de consultas). */
@@ -23,9 +27,37 @@ public class UsuarioDAO {
             /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
             """;
 
+    // Ficha -> ID: SQL_USUARIO_LISTAR | Parámetros: ninguno
+    //          Devuelve: id_usuario, nombre_usuario, empleado (nombre completo de la persona), rol, activo
+    //          (ordenados por nombre_usuario)
+    private static final String SQL_USUARIO_LISTAR = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_USUARIO_EMPLEADOS_SIN_USUARIO | Parámetros: ninguno
+    //          Devuelve: id_persona, nombre_completo, tipo_documento, num_documento
+    //          Qué trae: empleados activos que no son médicos y todavía no tienen usuario (HU-17 caso 1).
+    private static final String SQL_USUARIO_EMPLEADOS_SIN_USUARIO = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_USUARIO_INSERTAR | Parámetros: 1) id_persona del empleado (int) 2) nombre_usuario
+    //          3) contrasena_hash (el texto que da PasswordUtil.hash) 4) rol ('recepcionista', 'administrador'
+    //          o 'director'). Hace: crea el usuario activo. El id_usuario generado lo pide Java.
+    //          CORRECCIÓN ENTREGA 1 (obs. 4): el rol lo elige el administrador y se guarda en usuario.rol.
+    private static final String SQL_USUARIO_INSERTAR = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_USUARIO_CAMBIAR_ACTIVO | Parámetros: 1) activo (boolean) 2) id_usuario (int)
+    //          Devuelve: filas afectadas
+    private static final String SQL_USUARIO_CAMBIAR_ACTIVO = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
     public Optional<UsuarioLogin> buscarParaLogin(String nombreUsuario) throws SQLException {
         try (Connection con = ConexionBD.getConnection();
-             PreparedStatement ps = con.prepareStatement(SQL_USUARIO_LOGIN)) {
+             PreparedStatement ps = Sql.preparar(con, SQL_USUARIO_LOGIN)) {
             ps.setString(1, nombreUsuario);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
@@ -39,6 +71,63 @@ public class UsuarioDAO {
                         rs.getBoolean("activo"),
                         Rol.desdeBD(rs.getString("rol"))));   // CORRECCIÓN ENTREGA 1 (obs. 4)
             }
+        }
+    }
+
+    public List<UsuarioResumen> listar() throws SQLException {
+        List<UsuarioResumen> lista = new ArrayList<>();
+        try (Connection con = ConexionBD.getConnection();
+             PreparedStatement ps = Sql.preparar(con, SQL_USUARIO_LISTAR);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(new UsuarioResumen(
+                        rs.getInt("id_usuario"),
+                        rs.getString("nombre_usuario"),
+                        rs.getString("empleado"),
+                        Rol.desdeBD(rs.getString("rol")),
+                        rs.getBoolean("activo")));
+            }
+        }
+        return lista;
+    }
+
+    public List<EmpleadoSinUsuario> empleadosSinUsuario() throws SQLException {
+        List<EmpleadoSinUsuario> lista = new ArrayList<>();
+        try (Connection con = ConexionBD.getConnection();
+             PreparedStatement ps = Sql.preparar(con, SQL_USUARIO_EMPLEADOS_SIN_USUARIO);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                lista.add(new EmpleadoSinUsuario(
+                        rs.getInt("id_persona"),
+                        rs.getString("nombre_completo"),
+                        rs.getString("tipo_documento") + " " + rs.getString("num_documento")));
+            }
+        }
+        return lista;
+    }
+
+    /** Crea el usuario y devuelve su id. El hash ya viene calculado: la clave nunca llega a la base. */
+    public int insertar(int idPersona, String nombreUsuario, String hash, Rol rol) throws SQLException {
+        try (Connection con = ConexionBD.getConnection();
+             PreparedStatement ps = Sql.preparar(con, SQL_USUARIO_INSERTAR, new String[]{"id_usuario"})) {
+            ps.setInt(1, idPersona);
+            ps.setString(2, nombreUsuario);
+            ps.setString(3, hash);
+            ps.setString(4, rol.valorBD());                   // CORRECCIÓN ENTREGA 1 (obs. 4)
+            ps.executeUpdate();
+            try (ResultSet llaves = ps.getGeneratedKeys()) {
+                llaves.next();
+                return llaves.getInt(1);
+            }
+        }
+    }
+
+    public int cambiarActivo(int idUsuario, boolean activo) throws SQLException {
+        try (Connection con = ConexionBD.getConnection();
+             PreparedStatement ps = Sql.preparar(con, SQL_USUARIO_CAMBIAR_ACTIVO)) {
+            ps.setBoolean(1, activo);
+            ps.setInt(2, idUsuario);
+            return ps.executeUpdate();
         }
     }
 }

@@ -67,7 +67,7 @@ public class ReporteDAO {
             case DEUDAS_PENDIENTES -> SQL_REP_DEUDAS;
         };
         try (Connection con = ConexionBD.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+             PreparedStatement ps = Sql.preparar(con, sql)) {
             for (int i = 0; i < parametros.length; i++) {
                 if (parametros[i] == null) {
                     ps.setNull(i + 1, Types.INTEGER);   // solo la especialidad puede ir vacía ("Todas")

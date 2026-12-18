@@ -1,5 +1,6 @@
 package servicio;
 
+import dao.CatalogoDAO;
 import modelo.Catalogo;
 import modelo.ItemCatalogo;
 
@@ -12,9 +13,12 @@ import java.util.Map;
 
 /** Contrato 3: catálogos, tarifas y servicios (HU-13 a HU-15). Un catálogo en uso se desactiva, no se borra. */
 public class CatalogoService {
+    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private final CatalogoDAO catalogoDAO = new CatalogoDAO();
 
     // DATOS DE MENTIRA: listas en memoria para que las pantallas se puedan probar sin base de datos.
-    // Se reemplazan por CatalogoDAO cuando Kevin entregue las consultas de catálogos. Al cerrar el programa se pierden.
+    // Al cerrar el programa se pierden.
     private static final Map<Catalogo, List<ItemCatalogo>> DATOS = new EnumMap<>(Catalogo.class);
 
     static {
@@ -43,17 +47,27 @@ public class CatalogoService {
     }
 
     public List<ItemCatalogo> listar(Catalogo tipo) throws SQLException {
+        if (!DATOS_DE_MENTIRA) {
+            return catalogoDAO.listar(tipo);
+        }
         return List.copyOf(DATOS.get(tipo));
     }
 
     /** Solo los activos: son los que salen en las listas de selección (HU-15 caso 1). */
     public List<ItemCatalogo> listarActivos(Catalogo tipo) throws SQLException {
-        return DATOS.get(tipo).stream().filter(ItemCatalogo::activo).toList();
+        return listar(tipo).stream().filter(ItemCatalogo::activo).toList();
     }
 
     /** Crea (id = 0) o modifica un registro. El nombre no se puede repetir dentro del mismo catálogo. */
     public int guardar(Catalogo tipo, ItemCatalogo item) throws SQLException {
-        // TODO real: crear o modificar según si item.id() es 0; la restricción UNIQUE rechaza nombres repetidos.
+        if (!DATOS_DE_MENTIRA) {
+            // La restricción uq_<tabla>_nombre rechaza un nombre repetido y util.MensajesBD lo explica.
+            if (item.id() == 0) {
+                return catalogoDAO.insertar(tipo, item.nombre().trim(), item.detalle());
+            }
+            catalogoDAO.actualizar(tipo, item.id(), item.nombre().trim(), item.detalle());
+            return item.id();
+        }
         List<ItemCatalogo> lista = DATOS.get(tipo);
         for (ItemCatalogo i : lista) {
             if (i.id() != item.id() && i.nombre().equalsIgnoreCase(item.nombre().trim())) {
@@ -71,7 +85,10 @@ public class CatalogoService {
 
     /** Un registro en uso no se borra: se desactiva y deja de salir en las listas (HU-15 caso 2). */
     public void cambiarActivo(Catalogo tipo, int id, boolean activo) throws SQLException {
-        // TODO real: cambiar el estado activo/inactivo del registro (consulta de Kevin).
+        if (!DATOS_DE_MENTIRA) {
+            catalogoDAO.cambiarActivo(tipo, id, activo);
+            return;
+        }
         DATOS.get(tipo).replaceAll(i -> i.id() == id ? new ItemCatalogo(i.id(), i.nombre(), i.detalle(), activo) : i);
     }
 
@@ -80,14 +97,21 @@ public class CatalogoService {
         if (costo == null || costo.signum() < 0) {
             throw new IllegalArgumentException("El costo debe ser un número mayor o igual a 0.");
         }
-        // TODO real: cambiar el costo base del tipo de consulta (consulta de Kevin).
+        if (!DATOS_DE_MENTIRA) {
+            // Se reusa SQL_TIPO_CONSULTA_ACTUALIZAR con el mismo nombre: así Kevin no escribe otra consulta.
+            ItemCatalogo actual = listar(Catalogo.TIPO_CONSULTA).stream()
+                    .filter(i -> i.id() == idTipoConsulta).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("No existe ese tipo de consulta."));
+            catalogoDAO.actualizar(Catalogo.TIPO_CONSULTA, idTipoConsulta, actual.nombre(), costo.toPlainString());
+            return;
+        }
         DATOS.get(Catalogo.TIPO_CONSULTA).replaceAll(i -> i.id() == idTipoConsulta
                 ? new ItemCatalogo(i.id(), i.nombre(), costo.toPlainString(), i.activo()) : i);
     }
 
     /** Costo vigente de un tipo de consulta. */
     public BigDecimal costoDe(int idTipoConsulta) throws SQLException {
-        return DATOS.get(Catalogo.TIPO_CONSULTA).stream()
+        return listar(Catalogo.TIPO_CONSULTA).stream()
                 .filter(i -> i.id() == idTipoConsulta)
                 .map(i -> new BigDecimal(i.detalle()))
                 .findFirst()
