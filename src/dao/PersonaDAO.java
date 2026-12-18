@@ -8,7 +8,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Acceso a persona y telefono_persona (supertipo de PACIENTE y EMPLEADO). El SQL lo entrega Kevin.
@@ -43,12 +42,15 @@ public class PersonaDAO {
             /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
             """;
 
-    /** El id de la persona con ese documento, si ya existe (HU-05 caso 4: un empleado que llega como paciente). */
-    public Optional<Integer> idPorDocumento(Connection con, String numero) throws SQLException {
+    /** El id de la persona con ese documento, o null si no existe (HU-05 caso 4: un empleado que llega como paciente). */
+    public Integer idPorDocumento(Connection con, String numero) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_POR_DOCUMENTO)) {
             ps.setString(1, numero);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(rs.getInt("id_persona")) : Optional.empty();
+                if (rs.next()) {
+                    return rs.getInt("id_persona");
+                }
+                return null;
             }
         }
     }
@@ -56,18 +58,18 @@ public class PersonaDAO {
     /** Crea la persona y devuelve su id. */
     public int insertar(Connection con, DatosPersona p) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_INSERTAR, new String[]{"id_persona"})) {
-            ps.setString(1, p.tipoDocumento());
-            ps.setString(2, p.numDocumento());
-            ps.setString(3, p.primerNombre());
-            ps.setString(4, p.segundoNombre());            // setString con null deja la columna vacía
-            ps.setString(5, p.primerApellido());
-            ps.setString(6, p.segundoApellido());
-            ps.setObject(7, p.fechaNacimiento(), Types.DATE);   // con el tipo, un null también entra bien
-            ps.setString(8, p.sexo());
-            ps.setString(9, p.email());
-            ps.setString(10, p.calle());
-            ps.setString(11, p.barrio());
-            ps.setString(12, p.ciudad());
+            ps.setString(1, p.getTipoDocumento());
+            ps.setString(2, p.getNumDocumento());
+            ps.setString(3, p.getPrimerNombre());
+            ps.setString(4, p.getSegundoNombre());            // setString con null deja la columna vacía
+            ps.setString(5, p.getPrimerApellido());
+            ps.setString(6, p.getSegundoApellido());
+            ps.setObject(7, p.getFechaNacimiento(), Types.DATE);   // con el tipo, un null también entra bien
+            ps.setString(8, p.getSexo());
+            ps.setString(9, p.getEmail());
+            ps.setString(10, p.getCalle());
+            ps.setString(11, p.getBarrio());
+            ps.setString(12, p.getCiudad());
             ps.executeUpdate();
             try (ResultSet llaves = ps.getGeneratedKeys()) {
                 llaves.next();
@@ -93,12 +95,12 @@ public class PersonaDAO {
 
     public void actualizarBasicos(Connection con, int idPersona, DatosPersona p) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_PERSONA_ACTUALIZAR_BASICOS)) {
-            ps.setString(1, p.tipoDocumento());
-            ps.setString(2, p.numDocumento());
-            ps.setString(3, p.primerNombre());
-            ps.setString(4, p.segundoNombre());
-            ps.setString(5, p.primerApellido());
-            ps.setString(6, p.segundoApellido());
+            ps.setString(1, p.getTipoDocumento());
+            ps.setString(2, p.getNumDocumento());
+            ps.setString(3, p.getPrimerNombre());
+            ps.setString(4, p.getSegundoNombre());
+            ps.setString(5, p.getPrimerApellido());
+            ps.setString(6, p.getSegundoApellido());
             ps.setInt(7, idPersona);
             ps.executeUpdate();
         }

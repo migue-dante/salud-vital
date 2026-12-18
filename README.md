@@ -78,11 +78,12 @@ salud-vital/
     ├── app/       Main y PruebaConexion
     ├── config/    ConexionBD (variables de entorno o bd.properties) y EsquemaEsperado (contrato 1 en Java)
     ├── seguridad/ Sesion, Rol, PasswordUtil, GenerarHash
-    ├── modelo/    clases de datos (records) y enums
+    ├── modelo/    clases de datos (atributos privados y getters) y enums
     ├── dao/       una clase por tema; el SQL va en constantes /* SQL DEL EQUIPO */ y Sql.java avisa si falta
-    ├── servicio/  contrato 3: los métodos que llaman las pantallas
+    ├── servicio/  contrato 3: los métodos que llaman los controladores (el modelo del MVC)
     ├── util/      MensajesBD, Validador, Formato (pesos y fechas)
-    └── vista/     LoginFrame, MainFrame, las pantallas por perfil y comun/ (estilos del mockup)
+    ├── controlador/ un controlador por pantalla (implements ActionListener) y ControladorPrincipal (menú)
+    └── vista/     LoginFrame, MainFrame, las pantallas por perfil y comun/ (estilos del mockup); solo componentes y getters
 ```
 
 ## 4. Datos de mentira (stubs) y paso a la base

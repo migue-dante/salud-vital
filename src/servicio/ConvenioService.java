@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /** Contrato 3: convenios con empresas y sus descuentos por tipo de consulta (HU-03, HU-14). */
@@ -37,23 +38,33 @@ public class ConvenioService {
     /** Solo los vigentes hoy: son los que se pueden asignar a un paciente nuevo. */
     public List<ConvenioResumen> listarVigentes() throws SQLException {
         LocalDate hoy = LocalDate.now();
-        return listar().stream().filter(c -> c.activo() && c.estado(hoy).equals("vigente")).toList();
+        List<ConvenioResumen> vigentes = new ArrayList<>();
+        for (ConvenioResumen c : listar()) {
+            if (c.isActivo() && c.estado(hoy).equals("vigente")) {
+                vigentes.add(c);
+            }
+        }
+        return vigentes;
     }
 
     public List<DescuentoConvenio> descuentos(int idConvenio) throws SQLException {
         if (!DATOS_DE_MENTIRA) {
             return convenioDAO.descuentos(idConvenio);
         }
-        return switch (idConvenio) {                           // DATOS DE MENTIRA
-            case 1 -> List.of(new DescuentoConvenio(1, "Consulta general", new BigDecimal("15")),
-                    new DescuentoConvenio(2, "Consulta especializada", new BigDecimal("15")));
-            case 2 -> List.of(new DescuentoConvenio(1, "Consulta general", new BigDecimal("10")),
-                    new DescuentoConvenio(2, "Consulta especializada", new BigDecimal("10")),
-                    new DescuentoConvenio(3, "Consulta odontológica", new BigDecimal("10")),
-                    new DescuentoConvenio(4, "Urgencias", new BigDecimal("10")));
-            case 3 -> List.of(new DescuentoConvenio(3, "Consulta odontológica", new BigDecimal("20")));
-            default -> List.of();
-        };
+        switch (idConvenio) {                                  // DATOS DE MENTIRA
+            case 1:
+                return List.of(new DescuentoConvenio(1, "Consulta general", new BigDecimal("15")),
+                        new DescuentoConvenio(2, "Consulta especializada", new BigDecimal("15")));
+            case 2:
+                return List.of(new DescuentoConvenio(1, "Consulta general", new BigDecimal("10")),
+                        new DescuentoConvenio(2, "Consulta especializada", new BigDecimal("10")),
+                        new DescuentoConvenio(3, "Consulta odontológica", new BigDecimal("10")),
+                        new DescuentoConvenio(4, "Urgencias", new BigDecimal("10")));
+            case 3:
+                return List.of(new DescuentoConvenio(3, "Consulta odontológica", new BigDecimal("20")));
+            default:
+                return List.of();
+        }
     }
 
     /** Porcentaje de descuento vigente hoy para el paciente en ese tipo de consulta (0 si no tiene). */
@@ -67,21 +78,21 @@ public class ConvenioService {
 
     /** Guarda el convenio y sus descuentos en una sola transacción (convenio + descuentos). */
     public int guardar(ConvenioNuevo c, List<DescuentoConvenio> descuentos) throws SQLException {
-        if (c.fechaFin().isBefore(c.fechaInicio())) {
+        if (c.getFechaFin().isBefore(c.getFechaInicio())) {
             throw new IllegalArgumentException("La fecha de fin no puede ser anterior a la de inicio.");
         }
         for (DescuentoConvenio d : descuentos) {
-            if (d.porcentaje().signum() < 0 || d.porcentaje().compareTo(new BigDecimal("100")) > 0) {
-                throw new IllegalArgumentException("El descuento de " + d.tipoConsulta() + " debe estar entre 0 % y 100 %.");
+            if (d.getPorcentaje().signum() < 0 || d.getPorcentaje().compareTo(new BigDecimal("100")) > 0) {
+                throw new IllegalArgumentException("El descuento de " + d.getTipoConsulta() + " debe estar entre 0 % y 100 %.");
             }
         }
         if (DATOS_DE_MENTIRA) {
-            return c.idConvenio() == 0 ? 4 : c.idConvenio();
+            return c.getIdConvenio() == 0 ? 4 : c.getIdConvenio();
         }
         try (Connection con = ConexionBD.getConnection()) {
             con.setAutoCommit(false);                          // BEGIN
             try {
-                int id = c.idConvenio();
+                int id = c.getIdConvenio();
                 if (id == 0) {
                     id = convenioDAO.insertar(con, c);
                 } else {

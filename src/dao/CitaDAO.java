@@ -83,11 +83,11 @@ public class CitaDAO {
     public int insertar(Connection con, CitaNueva c) throws SQLException {
         // Con el arreglo {"id_cita"}, PostgreSQL devuelve la llave que generó (no hay que escribir nada más en el SQL)
         try (PreparedStatement ps = Sql.preparar(con, SQL_CITA_INSERTAR, new String[]{"id_cita"})) {
-            ps.setInt(1, c.idPaciente());
-            ps.setInt(2, c.idMedico());
-            ps.setInt(3, c.idTipoConsulta());
-            ps.setObject(4, c.fecha());             // CORRECCIÓN ENTREGA 1: antes era el parámetro 5
-            ps.setObject(5, c.hora());              // CORRECCIÓN ENTREGA 1: antes era el parámetro 6
+            ps.setInt(1, c.getIdPaciente());
+            ps.setInt(2, c.getIdMedico());
+            ps.setInt(3, c.getIdTipoConsulta());
+            ps.setObject(4, c.getFecha());             // CORRECCIÓN ENTREGA 1: antes era el parámetro 5
+            ps.setObject(5, c.getHora());              // CORRECCIÓN ENTREGA 1: antes era el parámetro 6
             ps.executeUpdate();
             try (ResultSet llaves = ps.getGeneratedKeys()) {
                 llaves.next();

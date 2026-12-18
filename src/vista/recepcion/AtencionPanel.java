@@ -1,26 +1,13 @@
 package vista.recepcion;
 
 import modelo.AtencionActiva;
-import modelo.Cargo;
-import modelo.Catalogo;
-import modelo.DetalleCosto;
-import modelo.FacturaPendiente;
 import modelo.ItemCatalogo;
-import modelo.PacienteResumen;
-import servicio.AtencionService;
-import servicio.CatalogoService;
-import servicio.CostoService;
-import servicio.FacturaService;
-import servicio.PacienteService;
-import util.Formato;
-import util.Validador;
 import vista.comun.Aviso;
 import vista.comun.Boton;
 import vista.comun.Chip;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
 import vista.comun.Segmentado;
-import vista.comun.SegundoPlano;
 import vista.comun.TablaHelper;
 
 import javax.swing.BorderFactory;
@@ -43,20 +30,13 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.math.BigDecimal;
-import java.time.LocalTime;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 
-/** Atención y caja (HU-10 a HU-12): cargar servicios, cerrar la atención, cobrar o dejar la deuda. */
+/**
+ * Vista de atención y caja (HU-10 a HU-12): cargar servicios, cerrar la atención, cobrar o dejar la deuda.
+ * Los eventos y la lógica están en controlador.ControladorAtencion.
+ */
 public class AtencionPanel extends Pantalla {
-    private final AtencionService atenciones = new AtencionService();
-    private final CatalogoService catalogos = new CatalogoService();
-    private final CostoService costos = new CostoService();
-    private final FacturaService facturas = new FacturaService();
-    private final PacienteService pacientes = new PacienteService();
 
     // Encabezado
     private final JComboBox<AtencionActiva> cboAtencion = new JComboBox<>();
@@ -87,12 +67,11 @@ public class AtencionPanel extends Pantalla {
     private final Boton btnPagar = Boton.primario("Pagar ahora");
     private final Boton btnPendiente = Boton.secundario("Dejar pendiente");
     private final Aviso avisoCobro = new Aviso();
+    private final Boton btnDeuda = Boton.secundario("Cobrar una deuda anterior…");
 
-    private final Set<Integer> facturadas = new HashSet<>();   // atenciones ya cobradas en esta sesión
-    private List<Cargo> cargos = List.of();
-    private BigDecimal totalAPagar = BigDecimal.ZERO;
-    private String exitoPendiente;          // mensaje de cobro que se muestra después de recargar la lista
-    private boolean llenando;               // mientras se llena el combo no se reacciona a sus eventos
+    // Ventana para cobrar una deuda anterior (HU-12 caso 2)
+    private final JComboBox<String> cboFacturaDeuda = new JComboBox<>();
+    private final JComboBox<String> cboMetodoDeuda = new JComboBox<>(new String[]{"efectivo", "tarjeta", "transferencia"});
 
     public AtencionPanel() {
         super("Atención y caja", "Cargue los servicios de la atención, registre la hora de fin y cobre (HU-10 a HU-12).");
@@ -101,15 +80,6 @@ public class AtencionPanel extends Pantalla {
         cuerpo.add(armarEncabezado(), BorderLayout.NORTH);
         cuerpo.add(Estilos.dosColumnas(armarServicios(), armarCobro(), 0.6), BorderLayout.CENTER);
         setCuerpo(cuerpo);
-    }
-
-    @Override
-    public void alMostrar() {
-        if (cboServicio.getItemCount() == 0) {
-            SegundoPlano.ejecutar(this, () -> catalogos.listarActivos(Catalogo.SERVICIO_ADICIONAL),
-                    lista -> lista.forEach(cboServicio::addItem));
-        }
-        cargarAtenciones();
     }
 
     private static JLabel dato() {
@@ -161,11 +131,6 @@ public class AtencionPanel extends Pantalla {
         datos.add(par("Consulta", lblConsulta));
         datos.add(par("Médico", lblMedico));
 
-        cboAtencion.addActionListener(e -> {
-            if (!llenando) {
-                mostrarAtencion();
-            }
-        });
         JPanel selector = new JPanel(new BorderLayout());
         selector.setOpaque(false);
         selector.add(Estilos.campo("Cambiar de atención", cboAtencion), BorderLayout.NORTH);
@@ -180,7 +145,6 @@ public class AtencionPanel extends Pantalla {
     }
 
     private JComponent armarServicios() {
-        btnAgregar.addActionListener(e -> agregarCargo());
         JPanel barra = new JPanel(new BorderLayout(10, 0));
         barra.setBackground(Color.WHITE);
         barra.setBorder(Estilos.bordeTarjeta(12));
@@ -207,7 +171,6 @@ public class AtencionPanel extends Pantalla {
         lblTotalServicios.setHorizontalAlignment(JLabel.RIGHT);
         tablaConTotal.add(lblTotalServicios, BorderLayout.SOUTH);
 
-        btnFin.addActionListener(e -> registrarFin());
         JPanel hora = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         hora.setOpaque(false);
         hora.add(Estilos.etiqueta("Hora de fin (HH:mm)", Font.BOLD, 12f, Estilos.TEXTO));
@@ -258,11 +221,7 @@ public class AtencionPanel extends Pantalla {
             b.setAlignmentX(Component.LEFT_ALIGNMENT);
             b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
         }
-        btnPagar.addActionListener(e -> facturar(true));
-        btnPendiente.addActionListener(e -> facturar(false));
-        Boton btnDeuda = Boton.secundario("Cobrar una deuda anterior…");
         btnDeuda.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnDeuda.addActionListener(e -> cobrarDeuda());
 
         JPanel tarjeta = Estilos.tarjetaVertical();
         tarjeta.add(Estilos.subtitulo("Resumen de pago"));
@@ -289,197 +248,143 @@ public class AtencionPanel extends Pantalla {
         return derecha;
     }
 
-    // ---------- Lógica ----------
+    // ---------- Lo que el controlador le pide a la vista ----------
 
-    private void cargarAtenciones() {
-        SegundoPlano.ejecutar(this, atenciones::enCurso, lista -> {
-            Object antes = cboAtencion.getSelectedItem();
-            llenando = true;
-            cboAtencion.removeAllItems();
-            lista.stream().filter(a -> !facturadas.contains(a.idAtencion())).forEach(cboAtencion::addItem);
-            if (antes instanceof AtencionActiva a) {
-                for (int i = 0; i < cboAtencion.getItemCount(); i++) {
-                    if (cboAtencion.getItemAt(i).idAtencion() == a.idAtencion()) {
-                        cboAtencion.setSelectedIndex(i);
-                    }
-                }
-            }
-            llenando = false;
-            mostrarAtencion();                          // una sola vez, con la atención ya elegida
-        });
+    /** Encabezado de la atención elegida; horaFin va al campo "Hora de fin". */
+    public void mostrarAtencion(String paciente, String consulta, String medico, String inicio, String categoria,
+                                String horaFin) {
+        lblPaciente.setText(paciente);
+        lblConsulta.setText(consulta);
+        lblMedico.setText(medico);
+        lblInicio.setText(inicio);
+        chipCategoria.setTexto(categoria);
+        txtFin.setText(horaFin);
     }
 
-    private AtencionActiva actual() {
-        return (AtencionActiva) cboAtencion.getSelectedItem();
-    }
-
-    /** Pinta el encabezado, los cargos y el resumen de la atención elegida. */
-    private void mostrarAtencion() {
-        AtencionActiva a = actual();
-        avisoServicios.ocultar();
-        avisoCobro.ocultar();
-        boolean hay = a != null;
-        btnAgregar.setEnabled(hay && a.horaFin() == null);
-        btnFin.setEnabled(hay && a.horaFin() == null);
-        if (!hay) {
-            lblPaciente.setText("Sin atenciones abiertas");
-            for (JLabel l : new JLabel[]{lblConsulta, lblMedico, lblInicio}) {
-                l.setText(" ");
-            }
-            chipCategoria.setTexto("—");
-            modelo.setRowCount(0);
-            btnPagar.setEnabled(false);
-            btnPendiente.setEnabled(false);
-            mostrarExitoPendiente();
-            return;
+    /** Pantalla vacía cuando no hay atenciones abiertas. */
+    public void sinAtencion() {
+        lblPaciente.setText("Sin atenciones abiertas");
+        for (JLabel l : new JLabel[]{lblConsulta, lblMedico, lblInicio}) {
+            l.setText(" ");
         }
-        lblPaciente.setText(a.paciente());
-        lblConsulta.setText(a.tipoConsulta() + (a.origen().equals("turno") ? " · sin cita" : ""));
-        lblMedico.setText(a.medico());
-        lblInicio.setText("Inició a las " + Formato.hora(a.horaInicio())
-                + (a.horaFin() != null ? " · terminó a las " + Formato.hora(a.horaFin()) : ""));
-        chipCategoria.setTexto(a.categoria().toString());   // CORRECCIÓN ENTREGA 1 (obs. 3): ahora es SubtipoPaciente
-        txtFin.setText(a.horaFin() != null ? Formato.hora(a.horaFin()) : Formato.hora(LocalTime.now()));
-        cargarCargosYCosto(a);
+        chipCategoria.setTexto("—");
+        modelo.setRowCount(0);
     }
 
-    private void cargarCargosYCosto(AtencionActiva a) {
-        SegundoPlano.ejecutar(this, () -> new Object[]{
-                atenciones.cargos(a.idAtencion()), costos.calcular(a.idTipoConsulta(), a.idPaciente())}, d -> {
-            @SuppressWarnings("unchecked") List<Cargo> lista = (List<Cargo>) d[0];
-            DetalleCosto costo = (DetalleCosto) d[1];
-            cargos = lista;
-            modelo.setRowCount(0);
-            for (Cargo c : cargos) {
-                BigDecimal subtotal = c.precioAplicado().multiply(BigDecimal.valueOf(c.cantidad()));
-                modelo.addRow(new Object[]{c.servicio(), c.cantidad(), Formato.pesos(c.precioAplicado()),
-                        Formato.pesos(subtotal)});
-            }
-            BigDecimal servicios = CostoService.totalServicios(cargos);
-            lblTotalServicios.setText("Total servicios: " + Formato.pesos(servicios));
-
-            boolean hayDescuento = costo.porcentajeDescuento().signum() > 0;
-            lblConsultaTexto.setText(a.tipoConsulta());
-            lblConsultaValor.setText(Formato.pesos(costo.costoBase()));
-            lblDescuentoTexto.setText(hayDescuento
-                    ? "Descuento convenio (" + Formato.porcentaje(costo.porcentajeDescuento()) + ")" : "Sin descuento");
-            lblDescuentoValor.setText(hayDescuento ? "− " + Formato.pesos(costo.valorDescuento()) : "$ 0");
-            lblServiciosValor.setText(Formato.pesos(servicios));
-            totalAPagar = CostoService.total(costo.costoBase(), costo.porcentajeDescuento(), cargos);
-            lblTotal.setText(Formato.pesos(totalAPagar));
-            btnPagar.setText("Pagar ahora · " + Formato.pesos(totalAPagar));
-
-            boolean cerrada = a.horaFin() != null;          // HU-11 caso 4: sin hora de fin no hay factura
-            btnPagar.setEnabled(cerrada);
-            btnPendiente.setEnabled(cerrada);
-            if (!mostrarExitoPendiente() && !cerrada) {
-                avisoCobro.info("Registre la hora de fin de la atención para poder cobrar.");
-            }
-        });
+    /** Agregar servicios y registrar el fin solo sirven con una atención abierta. */
+    public void habilitarCargos(boolean habilitar) {
+        btnAgregar.setEnabled(habilitar);
+        btnFin.setEnabled(habilitar);
     }
 
-    /** Muestra el último cobro hecho, si hay uno esperando. Devuelve true si mostró algo. */
-    private boolean mostrarExitoPendiente() {
-        if (exitoPendiente == null) {
-            return false;
-        }
-        avisoCobro.exito(exitoPendiente);
-        exitoPendiente = null;
-        return true;
+    /** Pagar y dejar pendiente solo sirven con la atención cerrada (HU-11 caso 4). */
+    public void habilitarCobro(boolean habilitar) {
+        btnPagar.setEnabled(habilitar);
+        btnPendiente.setEnabled(habilitar);
     }
 
-    private void agregarCargo() {
-        AtencionActiva a = actual();
-        ItemCatalogo servicio = (ItemCatalogo) cboServicio.getSelectedItem();
-        if (a == null || servicio == null) {
-            return;
-        }
-        int cantidad = (Integer) spnCantidad.getValue();
-        BigDecimal precio = new BigDecimal(servicio.detalle());   // precio vigente del catálogo (HU-15 caso 3)
-        SegundoPlano.ejecutar(this, () -> {
-            atenciones.agregarCargo(a.idAtencion(), servicio.id(), servicio.nombre(), cantidad, precio);
-            return null;
-        }, x -> {
-            cargarCargosYCosto(a);
-            avisoServicios.exito(servicio.nombre() + " cargado a la cuenta de " + a.paciente() + ".");
-        });
+    public void setTotalServicios(String texto) {
+        lblTotalServicios.setText(texto);
     }
 
-    private void registrarFin() {
-        AtencionActiva a = actual();
-        LocalTime fin = Validador.hora(txtFin.getText());
-        if (a == null) {
-            return;
-        }
-        if (fin == null) {
-            avisoServicios.error("Escriba la hora de fin en formato HH:mm, por ejemplo 10:05.");
-            return;
-        }
-        SegundoPlano.ejecutar(this, () -> {
-            atenciones.registrarFin(a.idAtencion(), a.horaInicio(), fin);   // HU-11 caso 5 se valida allí
-            return null;
-        }, x -> cargarAtenciones());
+    /** Resumen de pago: consulta, descuento, servicios y total. */
+    public void mostrarCobro(String consulta, String valorConsulta, String textoDescuento, String valorDescuento,
+                             String servicios, String total) {
+        lblConsultaTexto.setText(consulta);
+        lblConsultaValor.setText(valorConsulta);
+        lblDescuentoTexto.setText(textoDescuento);
+        lblDescuentoValor.setText(valorDescuento);
+        lblServiciosValor.setText(servicios);
+        lblTotal.setText(total);
+        btnPagar.setText("Pagar ahora · " + total);
     }
 
-    /** Genera la factura: pagada ahora o pendiente (deuda, HU-12 caso 1). */
-    private void facturar(boolean pagaAhora) {
-        AtencionActiva a = actual();
-        if (a == null) {
-            return;
-        }
-        String metodo = segMetodo.getTextoSeleccionado().toLowerCase();
-        btnPagar.setEnabled(false);
-        btnPendiente.setEnabled(false);
-        SegundoPlano.ejecutar(this, () -> facturas.generarFactura(a.idAtencion(), pagaAhora, metodo), idFactura -> {
-            facturadas.add(a.idAtencion());
-            String texto = pagaAhora
-                    ? "Factura pagada en " + metodo + " por " + Formato.pesos(totalAPagar) + "."
-                    : "Factura pendiente por " + Formato.pesos(totalAPagar) + ": queda como deuda de " + a.paciente() + ".";
-            exitoPendiente = texto;               // se muestra cuando termine de recargar
-            cargarAtenciones();
-        });
-    }
-
-    /** Cobro posterior de una factura pendiente (HU-12 caso 2). */
-    private void cobrarDeuda() {
-        String doc = JOptionPane.showInputDialog(this, "Documento del paciente:", "Cobrar una deuda",
+    /** Pide el documento para cobrar una deuda; null si el usuario cerró la ventana. */
+    public String pedirDocumento() {
+        return JOptionPane.showInputDialog(this, "Documento del paciente:", "Cobrar una deuda",
                 JOptionPane.QUESTION_MESSAGE);
-        if (doc == null || doc.isBlank()) {
-            return;
+    }
+
+    public void mostrarMensaje(String mensaje) {
+        JOptionPane.showMessageDialog(this, mensaje);
+    }
+
+    /**
+     * Muestra las deudas del paciente para elegir cuál paga y con qué método.
+     * Devuelve true si el usuario aceptó; lo elegido se lee con getCboFacturaDeuda y getCboMetodoDeuda.
+     */
+    public boolean confirmarPagoDeuda(String paciente, List<String> facturas) {
+        cboFacturaDeuda.removeAllItems();
+        for (String f : facturas) {
+            cboFacturaDeuda.addItem(f);
         }
-        SegundoPlano.ejecutar(this, () -> {
-            Optional<PacienteResumen> p = pacientes.buscarPorDocumento(doc.trim());
-            return new Object[]{p.orElse(null), p.isPresent() ? facturas.pendientes(p.get().idPersona()) : List.of()};
-        }, d -> {
-            PacienteResumen p = (PacienteResumen) d[0];
-            @SuppressWarnings("unchecked") List<FacturaPendiente> pendientes = (List<FacturaPendiente>) d[1];
-            if (p == null) {
-                JOptionPane.showMessageDialog(this, "No hay paciente con ese documento.");
-                return;
-            }
-            if (pendientes.isEmpty()) {
-                JOptionPane.showMessageDialog(this, p.nombreCompleto() + " no tiene deudas pendientes.");
-                return;
-            }
-            JComboBox<String> cboFactura = new JComboBox<>();
-            pendientes.forEach(f -> cboFactura.addItem(f.numFactura() + " · " + Formato.fecha(f.fecha())
-                    + " · " + Formato.pesos(f.total())));
-            JComboBox<String> cboMetodo = new JComboBox<>(new String[]{"efectivo", "tarjeta", "transferencia"});
-            JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
-            form.add(new JLabel("Deudas de " + p.nombreCompleto() + ":"));
-            form.add(cboFactura);
-            form.add(new JLabel("Método de pago:"));
-            form.add(cboMetodo);
-            int r = JOptionPane.showConfirmDialog(this, form, "Registrar pago", JOptionPane.OK_CANCEL_OPTION);
-            if (r != JOptionPane.OK_OPTION) {
-                return;
-            }
-            FacturaPendiente f = pendientes.get(cboFactura.getSelectedIndex());
-            String metodo = (String) cboMetodo.getSelectedItem();
-            SegundoPlano.ejecutar(this, () -> {
-                facturas.registrarPago(f.idFactura(), metodo);
-                return null;
-            }, x -> avisoCobro.exito("Pago registrado: la factura " + f.numFactura() + " quedó pagada."));
-        });
+        cboMetodoDeuda.setSelectedIndex(0);
+        JPanel form = new JPanel(new GridLayout(0, 1, 0, 6));
+        form.add(new JLabel("Deudas de " + paciente + ":"));
+        form.add(cboFacturaDeuda);
+        form.add(new JLabel("Método de pago:"));
+        form.add(cboMetodoDeuda);
+        int r = JOptionPane.showConfirmDialog(this, form, "Registrar pago", JOptionPane.OK_CANCEL_OPTION);
+        return r == JOptionPane.OK_OPTION;
+    }
+
+    public JComboBox<AtencionActiva> getCboAtencion() {
+        return cboAtencion;
+    }
+
+    public JComboBox<ItemCatalogo> getCboServicio() {
+        return cboServicio;
+    }
+
+    public JSpinner getSpnCantidad() {
+        return spnCantidad;
+    }
+
+    public Boton getBtnAgregar() {
+        return btnAgregar;
+    }
+
+    public DefaultTableModel getModelo() {
+        return modelo;
+    }
+
+    public JTextField getTxtFin() {
+        return txtFin;
+    }
+
+    public Boton getBtnFin() {
+        return btnFin;
+    }
+
+    public Aviso getAvisoServicios() {
+        return avisoServicios;
+    }
+
+    public Segmentado getSegMetodo() {
+        return segMetodo;
+    }
+
+    public Boton getBtnPagar() {
+        return btnPagar;
+    }
+
+    public Boton getBtnPendiente() {
+        return btnPendiente;
+    }
+
+    public Aviso getAvisoCobro() {
+        return avisoCobro;
+    }
+
+    public Boton getBtnDeuda() {
+        return btnDeuda;
+    }
+
+    public JComboBox<String> getCboFacturaDeuda() {
+        return cboFacturaDeuda;
+    }
+
+    public JComboBox<String> getCboMetodoDeuda() {
+        return cboMetodoDeuda;
     }
 }

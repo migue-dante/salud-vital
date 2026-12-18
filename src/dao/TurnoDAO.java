@@ -13,7 +13,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Acceso a turno: pacientes sin cita (HU-09). El SQL lo entrega Kevin.
@@ -76,9 +75,9 @@ public class TurnoDAO {
     /** Paso 2 de asignar: crea el turno. */
     public void insertar(Connection con, TurnoNuevo t, LocalDate fecha, int numero) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_TURNO_INSERTAR)) {
-            ps.setInt(1, t.idPaciente());
-            ps.setInt(2, t.idMedico());
-            ps.setInt(3, t.idTipoConsulta());
+            ps.setInt(1, t.getIdPaciente());
+            ps.setInt(2, t.getIdMedico());
+            ps.setInt(3, t.getIdTipoConsulta());
             ps.setObject(4, fecha);
             ps.setInt(5, numero);
             ps.executeUpdate();
@@ -123,7 +122,8 @@ public class TurnoDAO {
         }
     }
 
-    public Optional<FranjaLibre> medicoLibre(int idEspecialidad, LocalDate hoy, LocalTime ahora) throws SQLException {
+    /** El médico libre ahora, o null si no hay ninguno. */
+    public FranjaLibre medicoLibre(int idEspecialidad, LocalDate hoy, LocalTime ahora) throws SQLException {
         try (Connection con = ConexionBD.getConnection();
              PreparedStatement ps = Sql.preparar(con, SQL_TURNO_MEDICO_LIBRE)) {
             ps.setInt(1, idEspecialidad);
@@ -131,9 +131,9 @@ public class TurnoDAO {
             ps.setObject(3, ahora);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    return Optional.empty();                  // HU-09 caso 2: nadie libre
+                    return null;                              // HU-09 caso 2: nadie libre
                 }
-                return Optional.of(new FranjaLibre(rs.getInt("id_medico"), rs.getString("medico"), hoy, ahora));
+                return new FranjaLibre(rs.getInt("id_medico"), rs.getString("medico"), hoy, ahora);
             }
         }
     }

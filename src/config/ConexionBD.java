@@ -36,7 +36,7 @@ public final class ConexionBD {
     }
 
     /** "variables de entorno" o "bd.properties", según de dónde salió la URL. */
-    public static String origen() {
+    public static String getOrigen() {
         return vacio(System.getenv("SALUD_DB_URL")) ? ARCHIVO.toString() : "variables de entorno";
     }
 
@@ -56,7 +56,7 @@ public final class ConexionBD {
         return leerArchivo().getProperty(nombre);
     }
 
-    private static synchronized Properties leerArchivo() {
+    private static Properties leerArchivo() {
         if (archivo == null) {
             archivo = new Properties();
             if (Files.exists(ARCHIVO)) {

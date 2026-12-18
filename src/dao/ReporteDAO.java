@@ -57,15 +57,32 @@ public class ReporteDAO {
 
     /** Corre la consulta del reporte con sus parámetros en el orden de la ficha. */
     public TablaReporte consultar(TipoReporte tipo, Object... parametros) throws SQLException {
-        String sql = switch (tipo) {
-            case SERVICIOS_DISPONIBLES -> SQL_REP_SERVICIOS;
-            case CITAS_PACIENTE -> SQL_REP_CITAS_PACIENTE;
-            case INGRESOS_MENSUALES -> SQL_REP_INGRESOS;
-            case OCUPACION_MEDICOS -> SQL_REP_OCUPACION;
-            case SERVICIOS_MAS_SOLICITADOS -> SQL_REP_MAS_SOLICITADOS;
-            case TASA_CANCELACION -> SQL_REP_CANCELACION;
-            case DEUDAS_PENDIENTES -> SQL_REP_DEUDAS;
-        };
+        String sql;
+        switch (tipo) {
+            case SERVICIOS_DISPONIBLES:
+                sql = SQL_REP_SERVICIOS;
+                break;
+            case CITAS_PACIENTE:
+                sql = SQL_REP_CITAS_PACIENTE;
+                break;
+            case INGRESOS_MENSUALES:
+                sql = SQL_REP_INGRESOS;
+                break;
+            case OCUPACION_MEDICOS:
+                sql = SQL_REP_OCUPACION;
+                break;
+            case SERVICIOS_MAS_SOLICITADOS:
+                sql = SQL_REP_MAS_SOLICITADOS;
+                break;
+            case TASA_CANCELACION:
+                sql = SQL_REP_CANCELACION;
+                break;
+            case DEUDAS_PENDIENTES:
+                sql = SQL_REP_DEUDAS;
+                break;
+            default:
+                throw new IllegalArgumentException("Reporte desconocido: " + tipo);
+        }
         try (Connection con = ConexionBD.getConnection();
              PreparedStatement ps = Sql.preparar(con, sql)) {
             for (int i = 0; i < parametros.length; i++) {

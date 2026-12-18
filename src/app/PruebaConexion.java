@@ -24,7 +24,7 @@ public class PruebaConexion {
     private static final String ESQUEMA_BD = "public";    // donde crea las tablas el 01_ddl.sql
 
     public static void main(String[] args) {
-        System.out.println("Conectando a " + ConexionBD.url() + " (datos tomados de " + ConexionBD.origen() + ")");
+        System.out.println("Conectando a " + ConexionBD.url() + " (datos tomados de " + ConexionBD.getOrigen() + ")");
         try (Connection con = ConexionBD.getConnection()) {
             if (!con.isValid(5)) {
                 System.out.println("Conexión no válida");

@@ -37,17 +37,17 @@ public class FacturaService {
             con.setAutoCommit(false);                          // empieza la transacción (BEGIN)
             try {
                 DatosCobro d = facturaDAO.datosCobro(con, idAtencion);
-                if (d.horaFin() == null) {                     // HU-11 caso 4
+                if (d.getHoraFin() == null) {                     // HU-11 caso 4
                     throw new IllegalArgumentException("Registre la hora de fin de la atención antes de facturar.");
                 }
-                if (d.facturas() > 0) {
+                if (d.getFacturas() > 0) {
                     throw new IllegalArgumentException("Esa atención ya tiene factura.");
                 }
                 String numero = facturaDAO.siguienteNumero(con);   // F-0001, F-0002…
-                int idFactura = facturaDAO.insertar(con, idAtencion, numero, d.costoBase(),
-                        d.porcentajeDescuento(), pagaAhora, pagaAhora ? metodoPago.toLowerCase() : null);
-                if (d.idCita() != null) {                      // si vino de un turno no hay cita que cerrar
-                    facturaDAO.finalizarCita(con, d.idCita());
+                int idFactura = facturaDAO.insertar(con, idAtencion, numero, d.getCostoBase(),
+                        d.getPorcentajeDescuento(), pagaAhora, pagaAhora ? metodoPago.toLowerCase() : null);
+                if (d.getIdCita() != null) {                      // si vino de un turno no hay cita que cerrar
+                    facturaDAO.finalizarCita(con, d.getIdCita());
                 }
                 con.commit();                                  // los 4 pasos quedan guardados juntos (COMMIT)
                 return idFactura;
@@ -63,11 +63,14 @@ public class FacturaService {
         if (!DATOS_DE_MENTIRA) {
             return facturaDAO.pendientes(idPaciente);
         }
-        return switch (idPaciente) {             // DATOS DE MENTIRA
-            case 1 -> List.of(new FacturaPendiente(5, "F-0005", LocalDate.of(2026, 11, 12), new BigDecimal("36000")));
-            case 2 -> List.of(new FacturaPendiente(7, "F-0007", LocalDate.of(2026, 11, 28), new BigDecimal("45000")));
-            default -> List.of();
-        };
+        switch (idPaciente) {                                  // DATOS DE MENTIRA
+            case 1:
+                return List.of(new FacturaPendiente(5, "F-0005", LocalDate.of(2026, 11, 12), new BigDecimal("36000")));
+            case 2:
+                return List.of(new FacturaPendiente(7, "F-0007", LocalDate.of(2026, 11, 28), new BigDecimal("45000")));
+            default:
+                return List.of();
+        }
     }
 
     /** Pasa una factura pendiente a pagada con la fecha de hoy (HU-12). Real: solo si sigue pendiente. */

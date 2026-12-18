@@ -106,11 +106,11 @@ public class ConvenioDAO {
     /** Paso 1 de guardar un convenio nuevo. Devuelve su id. */
     public int insertar(Connection con, ConvenioNuevo c) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_CONVENIO_INSERTAR, new String[]{"id_convenio"})) {
-            ps.setInt(1, c.idEmpresa());
-            ps.setString(2, c.nombre());
-            ps.setString(3, c.beneficios());
-            ps.setObject(4, c.fechaInicio());
-            ps.setObject(5, c.fechaFin());
+            ps.setInt(1, c.getIdEmpresa());
+            ps.setString(2, c.getNombre());
+            ps.setString(3, c.getBeneficios());
+            ps.setObject(4, c.getFechaInicio());
+            ps.setObject(5, c.getFechaFin());
             ps.executeUpdate();
             try (ResultSet llaves = ps.getGeneratedKeys()) {
                 llaves.next();
@@ -122,12 +122,12 @@ public class ConvenioDAO {
     /** Paso 1 de guardar un convenio que ya existe. */
     public void actualizar(Connection con, ConvenioNuevo c) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_CONVENIO_ACTUALIZAR)) {
-            ps.setInt(1, c.idEmpresa());
-            ps.setString(2, c.nombre());
-            ps.setString(3, c.beneficios());
-            ps.setObject(4, c.fechaInicio());
-            ps.setObject(5, c.fechaFin());
-            ps.setInt(6, c.idConvenio());
+            ps.setInt(1, c.getIdEmpresa());
+            ps.setString(2, c.getNombre());
+            ps.setString(3, c.getBeneficios());
+            ps.setObject(4, c.getFechaInicio());
+            ps.setObject(5, c.getFechaFin());
+            ps.setInt(6, c.getIdConvenio());
             ps.executeUpdate();
         }
     }
@@ -145,8 +145,8 @@ public class ConvenioDAO {
         try (PreparedStatement ps = Sql.preparar(con, SQL_CONVENIO_INSERTAR_DESCUENTO)) {
             for (DescuentoConvenio d : descuentos) {
                 ps.setInt(1, idConvenio);
-                ps.setInt(2, d.idTipoConsulta());
-                ps.setBigDecimal(3, d.porcentaje());
+                ps.setInt(2, d.getIdTipoConsulta());
+                ps.setBigDecimal(3, d.getPorcentaje());
                 ps.addBatch();                                // todos en un solo viaje a la base
             }
             ps.executeBatch();

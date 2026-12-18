@@ -34,7 +34,7 @@ public class CitaService {
         try (Connection con = ConexionBD.getConnection()) {
             con.setAutoCommit(false);                          // empieza la transacción (BEGIN)
             try {
-                if (citaDAO.existeChoque(con, c.idMedico(), c.fecha(), c.hora())) {
+                if (citaDAO.existeChoque(con, c.getIdMedico(), c.getFecha(), c.getHora())) {
                     throw new IllegalArgumentException("El médico ya tiene una cita a esa hora. Elija otra hora.");
                 }
                 // CORRECCIÓN ENTREGA 1 (obs. 4 y 5): antes se pasaba Sesion.getIdEmpleado() como la recepcionista
@@ -54,11 +54,14 @@ public class CitaService {
         if (!DATOS_DE_MENTIRA) {
             return facturaDAO.deudaTotal(idPaciente);
         }
-        return switch (idPaciente) {                                   // DATOS DE MENTIRA
-            case 1 -> new BigDecimal("36000");
-            case 2 -> new BigDecimal("45000");
-            default -> BigDecimal.ZERO;
-        };
+        switch (idPaciente) {                                  // DATOS DE MENTIRA
+            case 1:
+                return new BigDecimal("36000");
+            case 2:
+                return new BigDecimal("45000");
+            default:
+                return BigDecimal.ZERO;
+        }
     }
 
     public List<CitaResumen> citasDelDia(LocalDate fecha) throws SQLException {

@@ -10,8 +10,8 @@ import modelo.SubtipoPaciente;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 /** Contrato 3: pacientes (HU-05). */
 public class PacienteService {
@@ -32,52 +32,66 @@ public class PacienteService {
     public List<PacienteResumen> buscar(String texto) throws SQLException {
         if (DATOS_DE_MENTIRA) {
             String t = texto.toLowerCase();
-            return PRUEBA.stream()
-                    .filter(p -> p.documento().contains(t) || p.nombreCompleto().toLowerCase().contains(t))
-                    .toList();
+            List<PacienteResumen> encontrados = new ArrayList<>();
+            for (PacienteResumen p : PRUEBA) {
+                if (p.getDocumento().contains(t) || p.getNombreCompleto().toLowerCase().contains(t)) {
+                    encontrados.add(p);
+                }
+            }
+            return encontrados;
         }
         return pacienteDAO.buscar(texto);
     }
 
-    /** El paciente con ese documento exacto, o vacío si no está registrado (HU-04 caso 3). */
-    public Optional<PacienteResumen> buscarPorDocumento(String documento) throws SQLException {
+    /** El paciente con ese documento exacto, o null si no está registrado (HU-04 caso 3). */
+    public PacienteResumen buscarPorDocumento(String documento) throws SQLException {
         if (!DATOS_DE_MENTIRA) {
             return pacienteDAO.porDocumento(documento.trim());
         }
-        return PRUEBA.stream().filter(p -> p.documento().equals(documento.trim())).findFirst();
+        for (PacienteResumen p : PRUEBA) {
+            if (p.getDocumento().equals(documento.trim())) {
+                return p;
+            }
+        }
+        return null;
     }
 
     /** Registra persona + paciente + subtipo + teléfonos en una sola transacción. Devuelve el id. */
     public int registrar(PacienteNuevo p) throws SQLException {
         validarSubtipo(p);                       // CORRECCIÓN ENTREGA 1 (obs. 3)
-        if (DATOS_DE_MENTIRA && PRUEBA.stream().anyMatch(x -> x.documento().equals(p.numDocumento()))) {
-            throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.numDocumento() + ".");
-        }
         if (DATOS_DE_MENTIRA) {
+            if (buscarPorDocumento(p.getNumDocumento()) != null) {
+                throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.getNumDocumento() + ".");
+            }
             return 6;
         }
         try (Connection con = ConexionBD.getConnection()) {
             con.setAutoCommit(false);                          // BEGIN: persona + teléfonos + paciente + subtipo
             try {
-                Optional<Integer> existente = personaDAO.idPorDocumento(con, p.numDocumento());
+                Integer existente = personaDAO.idPorDocumento(con, p.getNumDocumento());
                 int id;
-                if (existente.isPresent()) {
+                if (existente != null) {
                     // HU-05 caso 4: la persona ya existe (por ejemplo, un empleado). Se reutiliza y solo
                     // se crea el paciente, porque PERSONA → PACIENTE / EMPLEADO es una especialización solapada.
-                    id = existente.get();
+                    id = existente;
                     if (pacienteDAO.existe(con, id)) {
-                        throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.numDocumento() + ".");
+                        throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.getNumDocumento() + ".");
                     }
                 } else {
                     id = personaDAO.insertar(con, DatosPersona.de(p));
-                    personaDAO.insertarTelefonos(con, id, p.telefonos());
+                    personaDAO.insertarTelefonos(con, id, p.getTelefonos());
                 }
-                pacienteDAO.insertar(con, id, p.categoria(), p.idCodeudor());
-                switch (p.categoria()) {                       // CORRECCIÓN ENTREGA 1 (obs. 3): la subtabla del subtipo
-                    case AFILIADO -> pacienteDAO.insertarAfiliado(con, id, p.idAseguradora(), p.numAfiliacion().trim(),
-                            p.fechaAfiliacion());
-                    case CONVENIO -> pacienteDAO.insertarConvenio(con, id, p.idConvenio());
-                    case PARTICULAR -> { }                     // no tiene datos propios: basta paciente.categoria
+                pacienteDAO.insertar(con, id, p.getCategoria(), p.getIdCodeudor());
+                switch (p.getCategoria()) {                    // CORRECCIÓN ENTREGA 1 (obs. 3): la subtabla del subtipo
+                    case AFILIADO:
+                        pacienteDAO.insertarAfiliado(con, id, p.getIdAseguradora(), p.getNumAfiliacion().trim(),
+                                p.getFechaAfiliacion());
+                        break;
+                    case CONVENIO:
+                        pacienteDAO.insertarConvenio(con, id, p.getIdConvenio());
+                        break;
+                    case PARTICULAR:
+                        break;
                 }
                 con.commit();                                  // COMMIT
                 return id;
@@ -98,34 +112,34 @@ public class PacienteService {
      * La pantalla ya valida lo mismo; aquí se repite para que ninguna otra llamada pueda saltarse la regla.
      */
     private static void validarSubtipo(PacienteNuevo p) {
-        if (p.categoria() == null) {
+        if (p.getCategoria() == null) {
             throw new IllegalArgumentException("Elija si el paciente es afiliado, particular o de convenio.");
         }
-        boolean datosAfiliado = p.idAseguradora() != null || p.numAfiliacion() != null || p.fechaAfiliacion() != null;
-        boolean datosConvenio = p.idConvenio() != null;
-        switch (p.categoria()) {
-            case AFILIADO -> {
-                if (p.idAseguradora() == null || p.numAfiliacion() == null || p.numAfiliacion().isBlank()
-                        || p.fechaAfiliacion() == null) {
+        boolean datosAfiliado = p.getIdAseguradora() != null || p.getNumAfiliacion() != null || p.getFechaAfiliacion() != null;
+        boolean datosConvenio = p.getIdConvenio() != null;
+        switch (p.getCategoria()) {
+            case AFILIADO:
+                if (p.getIdAseguradora() == null || p.getNumAfiliacion() == null || p.getNumAfiliacion().isBlank()
+                        || p.getFechaAfiliacion() == null) {
                     throw new IllegalArgumentException("Un afiliado necesita aseguradora, número y fecha de afiliación.");
                 }
                 if (datosConvenio) {
                     throw new IllegalArgumentException("Un afiliado no puede tener también un convenio.");
                 }
-            }
-            case CONVENIO -> {
+                break;
+            case CONVENIO:
                 if (!datosConvenio) {
                     throw new IllegalArgumentException("Elija el convenio empresarial del paciente.");
                 }
                 if (datosAfiliado) {
                     throw new IllegalArgumentException("Un paciente de convenio no lleva datos de afiliación.");
                 }
-            }
-            case PARTICULAR -> {
+                break;
+            case PARTICULAR:
                 if (datosAfiliado || datosConvenio) {
                     throw new IllegalArgumentException("Un paciente particular no lleva aseguradora ni convenio.");
                 }
-            }
+                break;
         }
     }
 }

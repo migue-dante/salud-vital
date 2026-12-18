@@ -29,7 +29,7 @@ final class Sql {
 
     private static void revisar(String sql) throws SQLException {
         if (sql == null || sql.isBlank() || sql.contains("SQL DEL EQUIPO")) {
-            StackTraceElement quien = Thread.currentThread().getStackTrace()[3];   // el método del DAO
+            StackTraceElement quien = new Throwable().getStackTrace()[2];        // el método del DAO
             String clase = quien.getClassName().substring(quien.getClassName().lastIndexOf('.') + 1);
             throw new SQLException("Falta pegar la consulta del equipo en " + clase + "." + quien.getMethodName()
                     + " (ver bd/CATALOGO.md)", FALTA_CONSULTA);

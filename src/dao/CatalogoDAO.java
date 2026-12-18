@@ -118,7 +118,41 @@ public class CatalogoDAO {
             """;
 
     /** Las cuatro consultas de un catálogo y el nombre de su llave (para pedir el id generado). */
-    private record Consultas(String llave, String listar, String insertar, String actualizar, String cambiarActivo) { }
+    private static class Consultas {
+        private final String llave;
+        private final String listar;
+        private final String insertar;
+        private final String actualizar;
+        private final String cambiarActivo;
+
+        public Consultas(String llave, String listar, String insertar, String actualizar, String cambiarActivo) {
+            this.llave = llave;
+            this.listar = listar;
+            this.insertar = insertar;
+            this.actualizar = actualizar;
+            this.cambiarActivo = cambiarActivo;
+        }
+
+        public String getLlave() {
+            return llave;
+        }
+
+        public String getListar() {
+            return listar;
+        }
+
+        public String getInsertar() {
+            return insertar;
+        }
+
+        public String getActualizar() {
+            return actualizar;
+        }
+
+        public String getCambiarActivo() {
+            return cambiarActivo;
+        }
+    }
 
     private static final Map<Catalogo, Consultas> CONSULTAS = new EnumMap<>(Catalogo.class);
 
@@ -138,7 +172,7 @@ public class CatalogoDAO {
     public List<ItemCatalogo> listar(Catalogo tipo) throws SQLException {
         List<ItemCatalogo> lista = new ArrayList<>();
         try (Connection con = ConexionBD.getConnection();
-             PreparedStatement ps = Sql.preparar(con, CONSULTAS.get(tipo).listar());
+             PreparedStatement ps = Sql.preparar(con, CONSULTAS.get(tipo).getListar());
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 lista.add(new ItemCatalogo(
@@ -155,7 +189,7 @@ public class CatalogoDAO {
     public int insertar(Catalogo tipo, String nombre, String detalle) throws SQLException {
         Consultas c = CONSULTAS.get(tipo);
         try (Connection con = ConexionBD.getConnection();
-             PreparedStatement ps = Sql.preparar(con, c.insertar(), new String[]{c.llave()})) {
+             PreparedStatement ps = Sql.preparar(con, c.getInsertar(), new String[]{c.getLlave()})) {
             ps.setString(1, nombre);
             ponerDetalle(tipo, ps, 2, detalle);
             ps.executeUpdate();
@@ -168,7 +202,7 @@ public class CatalogoDAO {
 
     public void actualizar(Catalogo tipo, int id, String nombre, String detalle) throws SQLException {
         try (Connection con = ConexionBD.getConnection();
-             PreparedStatement ps = Sql.preparar(con, CONSULTAS.get(tipo).actualizar())) {
+             PreparedStatement ps = Sql.preparar(con, CONSULTAS.get(tipo).getActualizar())) {
             ps.setString(1, nombre);
             ponerDetalle(tipo, ps, 2, detalle);
             ps.setInt(3, id);
@@ -178,7 +212,7 @@ public class CatalogoDAO {
 
     public void cambiarActivo(Catalogo tipo, int id, boolean activo) throws SQLException {
         try (Connection con = ConexionBD.getConnection();
-             PreparedStatement ps = Sql.preparar(con, CONSULTAS.get(tipo).cambiarActivo())) {
+             PreparedStatement ps = Sql.preparar(con, CONSULTAS.get(tipo).getCambiarActivo())) {
             ps.setBoolean(1, activo);
             ps.setInt(2, id);
             ps.executeUpdate();

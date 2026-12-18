@@ -10,7 +10,6 @@ import seguridad.Rol;
 
 import java.sql.SQLException;
 import java.util.List;
-import java.util.Optional;
 
 /** Contrato 3: login y administración de usuarios (HU-01, HU-17). */
 public class UsuarioService {
@@ -24,15 +23,16 @@ public class UsuarioService {
         return DATOS_DE_MENTIRA;
     }
 
-    public Optional<UsuarioLogin> login(String usuario, char[] clave) throws SQLException {
+    /** Devuelve el usuario si el nombre y la clave son correctos y está activo; si no, null. */
+    public UsuarioLogin login(String usuario, char[] clave) throws SQLException {
         if (DATOS_DE_MENTIRA) {
             return loginDePrueba(usuario, clave);
         }
-        Optional<UsuarioLogin> u = usuarioDAO.buscarParaLogin(usuario);
-        if (u.isPresent() && u.get().activo() && PasswordUtil.verificar(clave, u.get().hash())) {
+        UsuarioLogin u = usuarioDAO.buscarParaLogin(usuario);
+        if (u != null && u.isActivo() && PasswordUtil.verificar(clave, u.getHash())) {
             return u;
         }
-        return Optional.empty();               // mismo resultado si falla el usuario o la clave (HU-01)
+        return null;                           // mismo resultado si falla el usuario o la clave (HU-01)
     }
 
     public List<UsuarioResumen> listar() throws SQLException {
@@ -64,18 +64,22 @@ public class UsuarioService {
     public int crear(UsuarioNuevo u) throws SQLException {
         // CORRECCIÓN ENTREGA 1 (obs. 4): el rol ya no se deduce del tipo de empleado, así que se exige
         // que venga elegido. Cada usuario tiene exactamente un rol (HU-17 caso 1).
-        if (u.rol() == null) {
+        if (u.getRol() == null) {
             throw new IllegalArgumentException("Elija el rol del usuario.");
         }
-        if (DATOS_DE_MENTIRA && listar().stream().anyMatch(x -> x.nombreUsuario().equalsIgnoreCase(u.nombreUsuario()))) {
-            throw new IllegalArgumentException("Ese nombre de usuario ya está en uso.");   // HU-17 caso 2
+        if (DATOS_DE_MENTIRA) {
+            for (UsuarioResumen x : listar()) {
+                if (x.getNombreUsuario().equalsIgnoreCase(u.getNombreUsuario())) {
+                    throw new IllegalArgumentException("Ese nombre de usuario ya está en uso.");   // HU-17 caso 2
+                }
+            }
         }
         if (DATOS_DE_MENTIRA) {
             return 99;
         }
         // La clave se convierte en hash aquí y nunca llega a la base. uq_usuario_nombre rechaza un nombre
         // repetido (HU-17 caso 2) y util.MensajesBD lo traduce. CORRECCIÓN ENTREGA 1 (obs. 4): se guarda el rol.
-        return usuarioDAO.insertar(u.idPersona(), u.nombreUsuario().trim(), PasswordUtil.hash(u.clave()), u.rol());
+        return usuarioDAO.insertar(u.getIdPersona(), u.getNombreUsuario().trim(), PasswordUtil.hash(u.getClave()), u.getRol());
     }
 
     public void cambiarActivo(int idUsuario, boolean activo) throws SQLException {
@@ -84,15 +88,17 @@ public class UsuarioService {
         }
     }
 
-    private Optional<UsuarioLogin> loginDePrueba(String usuario, char[] clave) {
+    private UsuarioLogin loginDePrueba(String usuario, char[] clave) {
         if (!"1234".equals(new String(clave))) {
-            return Optional.empty();
+            return null;
         }
-        return switch (usuario) {
-            case "recepcion" -> Optional.of(new UsuarioLogin(1, 101, "recepcion", "", true, Rol.RECEPCIONISTA));
-            case "admin" -> Optional.of(new UsuarioLogin(2, 102, "admin", "", true, Rol.ADMINISTRADOR));
-            case "director" -> Optional.of(new UsuarioLogin(3, 103, "director", "", true, Rol.DIRECTOR));
-            default -> Optional.empty();
-        };
+        if (usuario.equals("recepcion")) {
+            return new UsuarioLogin(1, 101, "recepcion", "", true, Rol.RECEPCIONISTA);
+        } else if (usuario.equals("admin")) {
+            return new UsuarioLogin(2, 102, "admin", "", true, Rol.ADMINISTRADOR);
+        } else if (usuario.equals("director")) {
+            return new UsuarioLogin(3, 103, "director", "", true, Rol.DIRECTOR);
+        }
+        return null;
     }
 }

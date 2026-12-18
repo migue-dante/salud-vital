@@ -55,32 +55,47 @@ public class CatalogoService {
 
     /** Solo los activos: son los que salen en las listas de selección (HU-15 caso 1). */
     public List<ItemCatalogo> listarActivos(Catalogo tipo) throws SQLException {
-        return listar(tipo).stream().filter(ItemCatalogo::activo).toList();
+        List<ItemCatalogo> activos = new ArrayList<>();
+        for (ItemCatalogo i : listar(tipo)) {
+            if (i.isActivo()) {
+                activos.add(i);
+            }
+        }
+        return activos;
     }
 
     /** Crea (id = 0) o modifica un registro. El nombre no se puede repetir dentro del mismo catálogo. */
     public int guardar(Catalogo tipo, ItemCatalogo item) throws SQLException {
         if (!DATOS_DE_MENTIRA) {
             // La restricción uq_<tabla>_nombre rechaza un nombre repetido y util.MensajesBD lo explica.
-            if (item.id() == 0) {
-                return catalogoDAO.insertar(tipo, item.nombre().trim(), item.detalle());
+            if (item.getId() == 0) {
+                return catalogoDAO.insertar(tipo, item.getNombre().trim(), item.getDetalle());
             }
-            catalogoDAO.actualizar(tipo, item.id(), item.nombre().trim(), item.detalle());
-            return item.id();
+            catalogoDAO.actualizar(tipo, item.getId(), item.getNombre().trim(), item.getDetalle());
+            return item.getId();
         }
         List<ItemCatalogo> lista = DATOS.get(tipo);
         for (ItemCatalogo i : lista) {
-            if (i.id() != item.id() && i.nombre().equalsIgnoreCase(item.nombre().trim())) {
-                throw new IllegalArgumentException("Ya existe \"" + i.nombre() + "\" en " + tipo.titulo().toLowerCase() + ".");
+            if (i.getId() != item.getId() && i.getNombre().equalsIgnoreCase(item.getNombre().trim())) {
+                throw new IllegalArgumentException("Ya existe \"" + i.getNombre() + "\" en " + tipo.getTitulo().toLowerCase() + ".");
             }
         }
-        if (item.id() == 0) {
-            int nuevoId = lista.stream().mapToInt(ItemCatalogo::id).max().orElse(0) + 1;
-            lista.add(new ItemCatalogo(nuevoId, item.nombre().trim(), item.detalle(), true));
+        if (item.getId() == 0) {
+            int nuevoId = 1;
+            for (ItemCatalogo i : lista) {
+                if (i.getId() >= nuevoId) {
+                    nuevoId = i.getId() + 1;
+                }
+            }
+            lista.add(new ItemCatalogo(nuevoId, item.getNombre().trim(), item.getDetalle(), true));
             return nuevoId;
         }
-        lista.replaceAll(i -> i.id() == item.id() ? item : i);
-        return item.id();
+        for (int k = 0; k < lista.size(); k++) {
+            if (lista.get(k).getId() == item.getId()) {
+                lista.set(k, item);
+            }
+        }
+        return item.getId();
     }
 
     /** Un registro en uso no se borra: se desactiva y deja de salir en las listas (HU-15 caso 2). */
@@ -89,7 +104,13 @@ public class CatalogoService {
             catalogoDAO.cambiarActivo(tipo, id, activo);
             return;
         }
-        DATOS.get(tipo).replaceAll(i -> i.id() == id ? new ItemCatalogo(i.id(), i.nombre(), i.detalle(), activo) : i);
+        List<ItemCatalogo> lista = DATOS.get(tipo);
+        for (int k = 0; k < lista.size(); k++) {
+            ItemCatalogo i = lista.get(k);
+            if (i.getId() == id) {
+                lista.set(k, new ItemCatalogo(i.getId(), i.getNombre(), i.getDetalle(), activo));
+            }
+        }
     }
 
     /** Nuevo costo de un tipo de consulta (HU-13). Las facturas viejas no cambian porque guardan su propio valor. */
@@ -99,22 +120,38 @@ public class CatalogoService {
         }
         if (!DATOS_DE_MENTIRA) {
             // Se reusa SQL_TIPO_CONSULTA_ACTUALIZAR con el mismo nombre: así Kevin no escribe otra consulta.
-            ItemCatalogo actual = listar(Catalogo.TIPO_CONSULTA).stream()
-                    .filter(i -> i.id() == idTipoConsulta).findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("No existe ese tipo de consulta."));
-            catalogoDAO.actualizar(Catalogo.TIPO_CONSULTA, idTipoConsulta, actual.nombre(), costo.toPlainString());
+            ItemCatalogo actual = buscarTipoConsulta(idTipoConsulta);
+            if (actual == null) {
+                throw new IllegalArgumentException("No existe ese tipo de consulta.");
+            }
+            catalogoDAO.actualizar(Catalogo.TIPO_CONSULTA, idTipoConsulta, actual.getNombre(), costo.toPlainString());
             return;
         }
-        DATOS.get(Catalogo.TIPO_CONSULTA).replaceAll(i -> i.id() == idTipoConsulta
-                ? new ItemCatalogo(i.id(), i.nombre(), costo.toPlainString(), i.activo()) : i);
+        List<ItemCatalogo> tipos = DATOS.get(Catalogo.TIPO_CONSULTA);
+        for (int k = 0; k < tipos.size(); k++) {
+            ItemCatalogo i = tipos.get(k);
+            if (i.getId() == idTipoConsulta) {
+                tipos.set(k, new ItemCatalogo(i.getId(), i.getNombre(), costo.toPlainString(), i.isActivo()));
+            }
+        }
     }
 
     /** Costo vigente de un tipo de consulta. */
     public BigDecimal costoDe(int idTipoConsulta) throws SQLException {
-        return listar(Catalogo.TIPO_CONSULTA).stream()
-                .filter(i -> i.id() == idTipoConsulta)
-                .map(i -> new BigDecimal(i.detalle()))
-                .findFirst()
-                .orElse(BigDecimal.ZERO);
+        ItemCatalogo tipo = buscarTipoConsulta(idTipoConsulta);
+        if (tipo == null) {
+            return BigDecimal.ZERO;
+        }
+        return new BigDecimal(tipo.getDetalle());
+    }
+
+    /** El tipo de consulta con ese id, o null si no existe. */
+    private ItemCatalogo buscarTipoConsulta(int idTipoConsulta) throws SQLException {
+        for (ItemCatalogo i : listar(Catalogo.TIPO_CONSULTA)) {
+            if (i.getId() == idTipoConsulta) {
+                return i;
+            }
+        }
+        return null;
     }
 }

@@ -20,9 +20,11 @@ public class CostoService {
     }
 
     public static BigDecimal totalServicios(List<Cargo> cargos) {
-        return cargos.stream()
-                .map(c -> c.precioAplicado().multiply(BigDecimal.valueOf(c.cantidad())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal suma = BigDecimal.ZERO;
+        for (Cargo c : cargos) {
+            suma = suma.add(c.getPrecioAplicado().multiply(BigDecimal.valueOf(c.getCantidad())));
+        }
+        return suma;
     }
 
     public static BigDecimal total(BigDecimal costo, BigDecimal porcentaje, List<Cargo> cargos) {
