@@ -1,6 +1,7 @@
 package servicio;
 
 import config.ConexionBD;
+import config.ModoDatos;
 import dao.AtencionDAO;
 import dao.TurnoDAO;
 import modelo.FranjaLibre;
@@ -15,7 +16,8 @@ import java.util.List;
 
 /** Contrato 3: turnos de pacientes sin cita (HU-09). */
 public class TurnoService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private static int siguiente = 8;                             // DATOS DE MENTIRA
 

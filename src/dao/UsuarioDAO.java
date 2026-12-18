@@ -13,7 +13,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Acceso a la tabla usuario. El SQL lo entrega Kevin (catálogo de consultas). */
+/** Acceso a la tabla usuario. El SQL está en bd/03_consultas.sql (mismo ID que la constante). */
 public class UsuarioDAO {
 
     // Ficha -> ID: SQL_USUARIO_LOGIN | Parámetros: 1) nombre de usuario (String)
@@ -23,21 +23,44 @@ public class UsuarioDAO {
     //          Antes se deducía del subtipo de empleado (tablas recepcionista y administrador, más
     //          administrador.cargo para el director); esas tablas se eliminaron porque son roles, no entidades.
     private static final String SQL_USUARIO_LOGIN = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT u.id_usuario,
+                   u.id_persona,
+                   u.contrasena_hash,
+                   u.activo AND e.activo AS activo,
+                   u.rol
+            FROM usuario u
+            JOIN empleado e ON e.id_persona = u.id_persona
+            WHERE u.nombre_usuario = ?
             """;
 
     // Ficha -> ID: SQL_USUARIO_LISTAR | Parámetros: ninguno
     //          Devuelve: id_usuario, nombre_usuario, empleado (nombre completo de la persona), rol, activo
     //          (ordenados por nombre_usuario)
     private static final String SQL_USUARIO_LISTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT u.id_usuario,
+                   u.nombre_usuario,
+                   CONCAT_WS(' ', p.primer_nombre, p.segundo_nombre, p.primer_apellido, p.segundo_apellido) AS empleado,
+                   u.rol,
+                   u.activo
+            FROM usuario u
+            JOIN persona p ON p.id_persona = u.id_persona
+            ORDER BY u.nombre_usuario
             """;
 
     // Ficha -> ID: SQL_USUARIO_EMPLEADOS_SIN_USUARIO | Parámetros: ninguno
     //          Devuelve: id_persona, nombre_completo, tipo_documento, num_documento
     //          Qué trae: empleados activos que no son médicos y todavía no tienen usuario (HU-17 caso 1).
     private static final String SQL_USUARIO_EMPLEADOS_SIN_USUARIO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT e.id_persona,
+                   CONCAT_WS(' ', p.primer_nombre, p.segundo_nombre, p.primer_apellido, p.segundo_apellido) AS nombre_completo,
+                   p.tipo_documento,
+                   p.num_documento
+            FROM empleado e
+            JOIN persona p ON p.id_persona = e.id_persona
+            WHERE e.activo
+              AND NOT EXISTS (SELECT 1 FROM medico m WHERE m.id_persona = e.id_persona)
+              AND NOT EXISTS (SELECT 1 FROM usuario u WHERE u.id_persona = e.id_persona)
+            ORDER BY p.primer_nombre, p.primer_apellido
             """;
 
     // Ficha -> ID: SQL_USUARIO_INSERTAR | Parámetros: 1) id_persona del empleado (int) 2) nombre_usuario
@@ -45,13 +68,16 @@ public class UsuarioDAO {
     //          o 'director'). Hace: crea el usuario activo. El id_usuario generado lo pide Java.
     //          CORRECCIÓN ENTREGA 1 (obs. 4): el rol lo elige el administrador y se guarda en usuario.rol.
     private static final String SQL_USUARIO_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO usuario (id_persona, nombre_usuario, contrasena_hash, rol, activo)
+            VALUES (?, ?, ?, ?, TRUE)
             """;
 
     // Ficha -> ID: SQL_USUARIO_CAMBIAR_ACTIVO | Parámetros: 1) activo (boolean) 2) id_usuario (int)
     //          Devuelve: filas afectadas
     private static final String SQL_USUARIO_CAMBIAR_ACTIVO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE usuario
+            SET activo = ?
+            WHERE id_usuario = ?
             """;
 
     /** Devuelve el usuario con ese nombre, o null si no existe. */

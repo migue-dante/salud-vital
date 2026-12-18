@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Acceso a empleado, medico, medico_especialidad y horario_medico (HU-02, HU-16). El SQL lo entrega Kevin.
+ * Acceso a empleado, medico, medico_especialidad y horario_medico (HU-02, HU-16). El SQL está en bd/03_consultas.sql.
  * Los métodos que reciben un Connection son pasos de la transacción de MedicoService.guardar.
  */
 public class MedicoDAO {
@@ -108,79 +108,127 @@ public class MedicoDAO {
     //          Devuelve: id_persona, nombre_completo, registro_medico, especialidades (los nombres en un solo
     //                    texto, separados por coma), activo (el del empleado). Ordenados por nombre.
     private static final String SQL_MEDICO_LISTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT m.id_persona,
+                   CONCAT_WS(' ', p.primer_nombre, p.segundo_nombre, p.primer_apellido, p.segundo_apellido) AS nombre_completo,
+                   m.registro_medico,
+                   COALESCE((SELECT STRING_AGG(e.nombre, ', ' ORDER BY e.nombre)
+                             FROM medico_especialidad me
+                             JOIN especialidad e ON e.id_especialidad = me.id_especialidad
+                             WHERE me.id_medico = m.id_persona), '') AS especialidades,
+                   em.activo
+            FROM medico m
+            JOIN empleado em ON em.id_persona = m.id_persona
+            JOIN persona p ON p.id_persona = m.id_persona
+            ORDER BY p.primer_nombre, p.primer_apellido
             """;
 
     // Ficha -> ID: SQL_MEDICO_DATOS | Parámetros: 1) id del médico (int)
     //          Devuelve: tipo_documento, num_documento, primer_nombre, segundo_nombre, primer_apellido,
     //                    segundo_apellido, registro_medico, anios_experiencia, id_supervisor (null si no tiene)
     private static final String SQL_MEDICO_DATOS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT p.tipo_documento,
+                   p.num_documento,
+                   p.primer_nombre,
+                   p.segundo_nombre,
+                   p.primer_apellido,
+                   p.segundo_apellido,
+                   m.registro_medico,
+                   m.anios_experiencia,
+                   m.id_supervisor
+            FROM medico m
+            JOIN persona p ON p.id_persona = m.id_persona
+            WHERE m.id_persona = ?
             """;
 
     // Ficha -> ID: SQL_MEDICO_ESPECIALIDADES | Parámetros: 1) id del médico | Devuelve: id_especialidad
     private static final String SQL_MEDICO_ESPECIALIDADES = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT id_especialidad
+            FROM medico_especialidad
+            WHERE id_medico = ?
+            ORDER BY id_especialidad
             """;
 
     // Ficha -> ID: SQL_MEDICO_HORARIOS | Parámetros: 1) id del médico
     //          Devuelve: dia_semana (1 a 7), hora_inicio, hora_fin (ordenados por día y hora)
     private static final String SQL_MEDICO_HORARIOS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT dia_semana,
+                   hora_inicio,
+                   hora_fin
+            FROM horario_medico
+            WHERE id_medico = ?
+            ORDER BY dia_semana, hora_inicio
             """;
 
     // Ficha -> ID: SQL_EMPLEADO_INSERTAR | Parámetros: 1) id_persona (int)
     //          Hace: crea el empleado activo con la fecha de hoy como fecha_contratacion y sin salario
     //          (bd/ESQUEMA.md, decisión abierta 2).
     private static final String SQL_EMPLEADO_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO empleado (id_persona, fecha_contratacion, salario, activo)
+            VALUES (?, CURRENT_DATE, NULL, TRUE)
             """;
 
     // Ficha -> ID: SQL_MEDICO_INSERTAR | Parámetros: 1) id_persona 2) registro_medico 3) anios_experiencia (int)
     //          4) id del supervisor (int o null)
     private static final String SQL_MEDICO_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO medico (id_persona, registro_medico, anios_experiencia, id_supervisor)
+            VALUES (?, ?, ?, ?)
             """;
 
     // Ficha -> ID: SQL_MEDICO_ACTUALIZAR | Parámetros: 1) registro_medico 2) anios_experiencia 3) id del
     //          supervisor (o null) 4) id_persona del médico
     private static final String SQL_MEDICO_ACTUALIZAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE medico
+            SET registro_medico = ?,
+                anios_experiencia = ?,
+                id_supervisor = ?
+            WHERE id_persona = ?
             """;
 
     // Ficha -> ID: SQL_MEDICO_BORRAR_ESPECIALIDADES | Parámetros: 1) id del médico
     //          Hace: borra sus especialidades (se vuelven a insertar las de la pantalla).
     private static final String SQL_MEDICO_BORRAR_ESPECIALIDADES = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            DELETE FROM medico_especialidad
+            WHERE id_medico = ?
             """;
 
     // Ficha -> ID: SQL_MEDICO_INSERTAR_ESPECIALIDAD | Parámetros: 1) id del médico 2) id de la especialidad
     private static final String SQL_MEDICO_INSERTAR_ESPECIALIDAD = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO medico_especialidad (id_medico, id_especialidad)
+            VALUES (?, ?)
             """;
 
     // Ficha -> ID: SQL_MEDICO_BORRAR_HORARIOS | Parámetros: 1) id del médico
     private static final String SQL_MEDICO_BORRAR_HORARIOS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            DELETE FROM horario_medico
+            WHERE id_medico = ?
             """;
 
     // Ficha -> ID: SQL_MEDICO_INSERTAR_HORARIO | Parámetros: 1) id del médico 2) dia_semana (int, 1 a 7)
     //          3) hora_inicio (LocalTime) 4) hora_fin (LocalTime)
     private static final String SQL_MEDICO_INSERTAR_HORARIO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO horario_medico (id_medico, dia_semana, hora_inicio, hora_fin)
+            VALUES (?, ?, ?, ?)
             """;
 
     // Ficha -> ID: SQL_MEDICO_CITAS_FUTURAS | Parámetros: 1) id del médico 2) fecha de hoy (LocalDate)
     //          Devuelve: fecha, hora_programada de sus citas 'programada' desde esa fecha en adelante.
     //          Java cuenta cuáles quedarían por fuera del horario nuevo (HU-16 caso 2).
     private static final String SQL_MEDICO_CITAS_FUTURAS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT fecha,
+                   hora_programada
+            FROM cita
+            WHERE id_medico = ?
+              AND fecha >= ?
+              AND estado = 'programada'
+            ORDER BY fecha, hora_programada
             """;
 
     // Ficha -> ID: SQL_EMPLEADO_CAMBIAR_ACTIVO | Parámetros: 1) activo (boolean) 2) id_persona
     //          Un médico no se borra, se desactiva (HU-16 caso 3).
     private static final String SQL_EMPLEADO_CAMBIAR_ACTIVO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE empleado
+            SET activo = ?
+            WHERE id_persona = ?
             """;
 
     // Ficha -> ID: SQL_MEDICO_HORARIO_DIA | Parámetros: 1) id de la especialidad (int) 2) dia_semana (int, 1 a 7)
@@ -188,14 +236,27 @@ public class MedicoDAO {
     //          Qué trae: las franjas de ese día de los médicos activos que tienen esa especialidad,
     //          ordenadas por médico y hora. Java las parte en bloques de 30 minutos (HU-02).
     private static final String SQL_MEDICO_HORARIO_DIA = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT vm.id_medico,
+                   vm.medico,
+                   h.hora_inicio,
+                   h.hora_fin
+            FROM v_medicos_especialidad vm
+            JOIN horario_medico h ON h.id_medico = vm.id_medico
+            WHERE vm.id_especialidad = ?
+              AND h.dia_semana = ?
+              AND vm.activo
+            ORDER BY vm.medico, h.hora_inicio
             """;
 
     // Ficha -> ID: SQL_MEDICO_HORAS_OCUPADAS | Parámetros: 1) fecha (LocalDate)
     //          Devuelve: id_medico, hora_programada de las citas activas ('programada' o 'en curso') de ese día.
     //          Java quita esas horas de la disponibilidad.
     private static final String SQL_MEDICO_HORAS_OCUPADAS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT id_medico,
+                   hora_programada
+            FROM cita
+            WHERE fecha = ?
+              AND estado IN ('programada', 'en curso')
             """;
 
     public List<MedicoResumen> listar() throws SQLException {

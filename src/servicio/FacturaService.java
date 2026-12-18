@@ -1,6 +1,7 @@
 package servicio;
 
 import config.ConexionBD;
+import config.ModoDatos;
 import dao.FacturaDAO;
 import modelo.DatosCobro;
 import modelo.FacturaPendiente;
@@ -17,7 +18,8 @@ import java.util.List;
  * (factura + finalizar la cita o el turno, con commit o rollback).
  */
 public class FacturaService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private final FacturaDAO facturaDAO = new FacturaDAO();
 

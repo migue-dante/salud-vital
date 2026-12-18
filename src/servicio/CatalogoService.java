@@ -1,5 +1,6 @@
 package servicio;
 
+import config.ModoDatos;
 import dao.CatalogoDAO;
 import modelo.Catalogo;
 import modelo.ItemCatalogo;
@@ -13,7 +14,8 @@ import java.util.Map;
 
 /** Contrato 3: catálogos, tarifas y servicios (HU-13 a HU-15). Un catálogo en uso se desactiva, no se borra. */
 public class CatalogoService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private final CatalogoDAO catalogoDAO = new CatalogoDAO();
 
@@ -119,7 +121,7 @@ public class CatalogoService {
             throw new IllegalArgumentException("El costo debe ser un número mayor o igual a 0.");
         }
         if (!DATOS_DE_MENTIRA) {
-            // Se reusa SQL_TIPO_CONSULTA_ACTUALIZAR con el mismo nombre: así Kevin no escribe otra consulta.
+            // Se reusa SQL_TIPO_CONSULTA_ACTUALIZAR con el mismo nombre: no hace falta otra consulta.
             ItemCatalogo actual = buscarTipoConsulta(idTipoConsulta);
             if (actual == null) {
                 throw new IllegalArgumentException("No existe ese tipo de consulta.");

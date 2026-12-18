@@ -16,7 +16,7 @@ import java.util.Map;
 
 /**
  * Los cinco catálogos del administrador (HU-13, HU-15): especialidad, aseguradora, empresa, tipo_consulta y
- * servicio_adicional. El SQL lo entrega Kevin: cuatro consultas por catálogo, con la misma forma en los cinco.
+ * servicio_adicional. El SQL está en bd/03_consultas.sql: cuatro consultas por catálogo, con la misma forma en los cinco.
  *
  * Para que un solo método sirva a los cinco, cada SQL_..._LISTAR devuelve las columnas con estos alias:
  *   id, nombre, detalle, activo
@@ -32,89 +32,144 @@ public class CatalogoDAO {
 
     // Ficha -> ID: SQL_ESPECIALIDAD_LISTAR | Parámetros: ninguno | Devuelve: id, nombre, detalle, activo
     private static final String SQL_ESPECIALIDAD_LISTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT id_especialidad AS id,
+                   nombre,
+                   descripcion AS detalle,
+                   activo
+            FROM especialidad
+            ORDER BY nombre
             """;
     // Ficha -> ID: SQL_ESPECIALIDAD_INSERTAR | Parámetros: 1) nombre 2) descripción (o null)
     private static final String SQL_ESPECIALIDAD_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO especialidad (nombre, descripcion, activo)
+            VALUES (?, ?, TRUE)
             """;
     // Ficha -> ID: SQL_ESPECIALIDAD_ACTUALIZAR | Parámetros: 1) nombre 2) descripción 3) id_especialidad
     private static final String SQL_ESPECIALIDAD_ACTUALIZAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE especialidad
+            SET nombre = ?,
+                descripcion = ?
+            WHERE id_especialidad = ?
             """;
     // Ficha -> ID: SQL_ESPECIALIDAD_CAMBIAR_ACTIVO | Parámetros: 1) activo (boolean) 2) id_especialidad
     private static final String SQL_ESPECIALIDAD_CAMBIAR_ACTIVO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE especialidad
+            SET activo = ?
+            WHERE id_especialidad = ?
             """;
 
     // Ficha -> ID: SQL_ASEGURADORA_LISTAR | Parámetros: ninguno | Devuelve: id, nombre, detalle (nit), activo
     private static final String SQL_ASEGURADORA_LISTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT id_aseguradora AS id,
+                   nombre,
+                   nit AS detalle,
+                   activo
+            FROM aseguradora
+            ORDER BY nombre
             """;
     // Ficha -> ID: SQL_ASEGURADORA_INSERTAR | Parámetros: 1) nombre 2) nit
     private static final String SQL_ASEGURADORA_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO aseguradora (nombre, nit, activo)
+            VALUES (?, ?, TRUE)
             """;
     // Ficha -> ID: SQL_ASEGURADORA_ACTUALIZAR | Parámetros: 1) nombre 2) nit 3) id_aseguradora
     private static final String SQL_ASEGURADORA_ACTUALIZAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE aseguradora
+            SET nombre = ?,
+                nit = ?
+            WHERE id_aseguradora = ?
             """;
     // Ficha -> ID: SQL_ASEGURADORA_CAMBIAR_ACTIVO | Parámetros: 1) activo (boolean) 2) id_aseguradora
     private static final String SQL_ASEGURADORA_CAMBIAR_ACTIVO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE aseguradora
+            SET activo = ?
+            WHERE id_aseguradora = ?
             """;
 
     // Ficha -> ID: SQL_EMPRESA_LISTAR | Parámetros: ninguno | Devuelve: id, nombre (razon_social), detalle (nit), activo
     private static final String SQL_EMPRESA_LISTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT id_empresa AS id,
+                   razon_social AS nombre,
+                   nit AS detalle,
+                   activo
+            FROM empresa
+            ORDER BY razon_social
             """;
     // Ficha -> ID: SQL_EMPRESA_INSERTAR | Parámetros: 1) razón social 2) nit
     private static final String SQL_EMPRESA_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO empresa (razon_social, nit, activo)
+            VALUES (?, ?, TRUE)
             """;
     // Ficha -> ID: SQL_EMPRESA_ACTUALIZAR | Parámetros: 1) razón social 2) nit 3) id_empresa
     private static final String SQL_EMPRESA_ACTUALIZAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE empresa
+            SET razon_social = ?,
+                nit = ?
+            WHERE id_empresa = ?
             """;
     // Ficha -> ID: SQL_EMPRESA_CAMBIAR_ACTIVO | Parámetros: 1) activo (boolean) 2) id_empresa
     private static final String SQL_EMPRESA_CAMBIAR_ACTIVO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE empresa
+            SET activo = ?
+            WHERE id_empresa = ?
             """;
 
     // Ficha -> ID: SQL_TIPO_CONSULTA_LISTAR | Parámetros: ninguno | Devuelve: id, nombre, detalle (costo_base), activo
     private static final String SQL_TIPO_CONSULTA_LISTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT id_tipo_consulta AS id,
+                   nombre,
+                   costo_base AS detalle,
+                   activo
+            FROM tipo_consulta
+            ORDER BY nombre
             """;
     // Ficha -> ID: SQL_TIPO_CONSULTA_INSERTAR | Parámetros: 1) nombre 2) costo_base (BigDecimal)
     private static final String SQL_TIPO_CONSULTA_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO tipo_consulta (nombre, costo_base, activo)
+            VALUES (?, ?, TRUE)
             """;
     // Ficha -> ID: SQL_TIPO_CONSULTA_ACTUALIZAR | Parámetros: 1) nombre 2) costo_base (BigDecimal) 3) id_tipo_consulta
     //          También la usa "Modificar costos" (HU-13): las facturas viejas no cambian porque guardan su costo.
     private static final String SQL_TIPO_CONSULTA_ACTUALIZAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE tipo_consulta
+            SET nombre = ?,
+                costo_base = ?
+            WHERE id_tipo_consulta = ?
             """;
     // Ficha -> ID: SQL_TIPO_CONSULTA_CAMBIAR_ACTIVO | Parámetros: 1) activo (boolean) 2) id_tipo_consulta
     private static final String SQL_TIPO_CONSULTA_CAMBIAR_ACTIVO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE tipo_consulta
+            SET activo = ?
+            WHERE id_tipo_consulta = ?
             """;
 
     // Ficha -> ID: SQL_SERVICIO_LISTAR | Parámetros: ninguno | Devuelve: id, nombre, detalle (precio_vigente), activo
     private static final String SQL_SERVICIO_LISTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT id_servicio AS id,
+                   nombre,
+                   precio_vigente AS detalle,
+                   activo
+            FROM servicio_adicional
+            ORDER BY nombre
             """;
     // Ficha -> ID: SQL_SERVICIO_INSERTAR | Parámetros: 1) nombre 2) precio_vigente (BigDecimal)
     private static final String SQL_SERVICIO_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO servicio_adicional (nombre, precio_vigente, activo)
+            VALUES (?, ?, TRUE)
             """;
     // Ficha -> ID: SQL_SERVICIO_ACTUALIZAR | Parámetros: 1) nombre 2) precio_vigente (BigDecimal) 3) id_servicio
     //          Los cargos ya hechos no cambian porque guardan su precio_aplicado (HU-15 caso 3).
     private static final String SQL_SERVICIO_ACTUALIZAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE servicio_adicional
+            SET nombre = ?,
+                precio_vigente = ?
+            WHERE id_servicio = ?
             """;
     // Ficha -> ID: SQL_SERVICIO_CAMBIAR_ACTIVO | Parámetros: 1) activo (boolean) 2) id_servicio
     private static final String SQL_SERVICIO_CAMBIAR_ACTIVO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE servicio_adicional
+            SET activo = ?
+            WHERE id_servicio = ?
             """;
 
     /** Las cuatro consultas de un catálogo y el nombre de su llave (para pedir el id generado). */

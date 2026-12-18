@@ -1,6 +1,7 @@
 package servicio;
 
 import config.ConexionBD;
+import config.ModoDatos;
 import dao.AtencionDAO;
 import modelo.AtencionActiva;
 import modelo.Cargo;
@@ -17,7 +18,8 @@ import java.util.Map;
 
 /** Contrato 3: atención, servicios cargados y hora de fin (HU-10, HU-11). */
 public class AtencionService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private final AtencionDAO atencionDAO = new AtencionDAO();
 

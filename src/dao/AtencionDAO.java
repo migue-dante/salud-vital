@@ -15,7 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Acceso a atencion y cargo (HU-08 a HU-11). El SQL lo entrega Kevin.
+ * Acceso a atencion y cargo (HU-08 a HU-11). El SQL está en bd/03_consultas.sql.
  * Una atención nace de una cita (CitaService.registrarLlegada) o de un turno (TurnoService.iniciarAtencion),
  * siempre dentro de la transacción de ese servicio.
  */
@@ -25,13 +25,15 @@ public class AtencionDAO {
     //          Hace: crea la atención de esa cita con la hora actual como hora_inicio (id_turno vacío).
     //          El id_atencion generado lo pide Java.
     private static final String SQL_ATENCION_INSERTAR_CITA = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO atencion (id_cita, hora_inicio)
+            VALUES (?, LOCALTIME(0))
             """;
 
     // Ficha -> ID: SQL_ATENCION_INSERTAR_TURNO | Parámetros: 1) id del turno (int)
     //          Hace: igual, pero para un turno (id_cita vacío).
     private static final String SQL_ATENCION_INSERTAR_TURNO = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO atencion (id_turno, hora_inicio)
+            VALUES (?, LOCALTIME(0))
             """;
 
     // Ficha -> ID: SQL_ATENCION_ABIERTAS | Parámetros: ninguno
@@ -41,34 +43,71 @@ public class AtencionDAO {
     //          Qué trae: las atenciones de hoy que todavía no tienen factura, ordenadas por hora_inicio.
     //          La fecha de hoy se compara con la fecha de su cita o de su turno.
     private static final String SQL_ATENCION_ABIERTAS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT va.id_atencion,
+                   va.id_paciente,
+                   CONCAT_WS(' ', pp.primer_nombre, pp.segundo_nombre, pp.primer_apellido, pp.segundo_apellido) AS paciente,
+                   pa.categoria,
+                   va.id_tipo_consulta,
+                   tc.nombre AS tipo_consulta,
+                   CONCAT_WS(' ', pm.primer_nombre, pm.segundo_nombre, pm.primer_apellido, pm.segundo_apellido) AS medico,
+                   va.hora_inicio,
+                   va.hora_fin,
+                   va.origen
+            FROM v_atencion_detalle va
+            JOIN paciente pa ON pa.id_persona = va.id_paciente
+            JOIN persona pp ON pp.id_persona = va.id_paciente
+            JOIN persona pm ON pm.id_persona = va.id_medico
+            JOIN tipo_consulta tc ON tc.id_tipo_consulta = va.id_tipo_consulta
+            WHERE va.fecha = CURRENT_DATE
+              AND NOT EXISTS (
+                    SELECT 1
+                    FROM factura f
+                    WHERE f.id_atencion = va.id_atencion)
+            ORDER BY va.hora_inicio
             """;
 
     // Ficha -> ID: SQL_ATENCION_CARGOS | Parámetros: 1) id de la atención (int)
     //          Devuelve: id_cargo, servicio (nombre del servicio adicional), cantidad, precio_aplicado
     //          (ordenados por fecha_hora)
     private static final String SQL_ATENCION_CARGOS = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT cg.id_cargo,
+                   s.nombre AS servicio,
+                   cg.cantidad,
+                   cg.precio_aplicado
+            FROM cargo cg
+            JOIN servicio_adicional s ON s.id_servicio = cg.id_servicio
+            WHERE cg.id_atencion = ?
+            ORDER BY cg.fecha_hora, cg.id_cargo
             """;
 
     // Ficha -> ID: SQL_ATENCION_HORA_FIN | Parámetros: 1) id de la atención (int)
     //          Devuelve: hora_fin (null si sigue abierta). Ninguna fila si la atención no existe.
     private static final String SQL_ATENCION_HORA_FIN = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            SELECT hora_fin
+            FROM atencion
+            WHERE id_atencion = ?
+            FOR UPDATE
             """;
 
     // Ficha -> ID: SQL_CARGO_INSERTAR | Parámetros: 1) id de la atención 2) id del servicio adicional
     //          3) cantidad (int) 4) precio aplicado (BigDecimal, el precio vigente que mostró la pantalla)
     //          Hace: carga el servicio con la fecha y hora actuales (HU-10).
     private static final String SQL_CARGO_INSERTAR = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            INSERT INTO cargo (id_atencion, id_servicio, fecha_hora, cantidad, precio_aplicado)
+            VALUES (?, ?, LOCALTIMESTAMP(0), ?, ?)
             """;
 
     // Ficha -> ID: SQL_ATENCION_REGISTRAR_FIN | Parámetros: 1) hora de fin (LocalTime) 2) id de la atención
     //          Hace: guarda la hora de fin, solo si la atención todavía no tiene factura (se puede corregir antes).
     //          Devuelve: filas afectadas (1 o 0)
     private static final String SQL_ATENCION_REGISTRAR_FIN = """
-            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            UPDATE atencion
+            SET hora_fin = ?
+            WHERE id_atencion = ?
+              AND NOT EXISTS (
+                    SELECT 1
+                    FROM factura f
+                    WHERE f.id_atencion = atencion.id_atencion)
             """;
 
     /** Paso 2 de registrar la llegada: crea la atención de la cita y devuelve su id. */

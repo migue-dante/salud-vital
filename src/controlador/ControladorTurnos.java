@@ -1,5 +1,6 @@
 package controlador;
 
+import config.ModoDatos;
 import modelo.Catalogo;
 import modelo.FranjaLibre;
 import modelo.ItemCatalogo;
@@ -161,10 +162,13 @@ public class ControladorTurnos implements ControladorPantalla, ActionListener, L
         String nombre = paciente.getNombreCompleto();
         String medico = medicoLibre.getMedico();
         vista.getAviso().exito("Turno " + numero + " asignado. " + nombre + " queda en espera con " + medico + ".");
-        // Se agrega a la lista sin volver a consultar (igual que cambiarEstado). Con la BD real
-        // también sirve cargarLista(), porque el turno ya quedó guardado.
-        lista.add(new TurnoResumen(numero, numero, nombre, medico, tipo.getNombre(), LocalTime.now(), "en espera"));
-        pintarLista();
+        if (ModoDatos.DATOS_DE_MENTIRA) {
+            // Sin base la lista de mentira no cambia sola: el turno se agrega aquí (el id es el mismo número).
+            lista.add(new TurnoResumen(numero, numero, nombre, medico, tipo.getNombre(), LocalTime.now(), "en espera"));
+            pintarLista();
+        } else {
+            cargarLista();          // la base devuelve el turno nuevo con su id_turno real (no es el número)
+        }
     }
 
     private void cargarLista() {
