@@ -154,7 +154,7 @@ Catálogo (HU-15). En pantalla, "nombre" es la razón social y "detalle" el NIT.
 | razon_social | VARCHAR(100) | No | uq_empresa_razon_social |
 | nit | VARCHAR(20) | No | uq_empresa_nit |
 | contacto | VARCHAR(100) | Sí | el formulario de catálogos no lo pide |
-| activo | BOOLEAN | No | se agrega para poder desactivarla (decisión abierta 3) |
+| activo | BOOLEAN | No | un catálogo en uso se desactiva, no se borra (HU-15 caso 2) |
 
 ### 6. convenio
 
@@ -179,7 +179,7 @@ Catálogo con tarifa (HU-13, HU-15).
 | id_tipo_consulta | INTEGER (identity) | No | pk_tipo_consulta |
 | nombre | VARCHAR(60) | No | uq_tipo_consulta_nombre |
 | costo_base | NUMERIC(12,2) | No | ck_tipo_consulta_costo: mayor o igual a 0 |
-| activo | BOOLEAN | No | se agrega para poder desactivarlo (decisión abierta 3) |
+| activo | BOOLEAN | No | un catálogo en uso se desactiva, no se borra (HU-15 caso 2) |
 
 ### 8. convenio_descuento
 
@@ -317,7 +317,7 @@ Entidad débil de MEDICO (relación identificadora TIENE_HORARIO). Llave parcial
 | motivo_cancelacion | VARCHAR(300) | Sí | ck_cita_cancelacion (opcional): si el estado es cancelada, fecha_cancelacion y motivo_cancelacion tienen valor |
 
 - Índices: i_cita_medico_fecha (id_medico, fecha) para la disponibilidad y el choque, i_cita_paciente (id_paciente) para el reporte de citas por paciente.
-- "Un médico no tiene dos citas activas a la misma fecha y hora" no es un UNIQUE simple, porque una cita cancelada no debe bloquear la hora. Java ya lo valida dentro de la transacción de `CitaService.agendar`. Si Juan Pablo quiere que la base también lo garantice, puede usar un índice único parcial llamado uq_cita_medico_activa (decisión abierta 4).
+- "Un médico no tiene dos citas activas a la misma fecha y hora" no es un UNIQUE simple, porque una cita cancelada no debe bloquear la hora. Java ya lo valida dentro de la transacción de `CitaService.agendar`. Si Juan Pablo quiere que la base también lo garantice, puede usar un índice único parcial llamado uq_cita_medico_activa (decisión abierta 3).
 
 > Corrección 4 y 5: se quitó la columna `id_recepcionista` (`fk_cita_recepcionista → recepcionista(id_persona)`).
 
@@ -372,7 +372,7 @@ Una por atención. Una deuda es una factura pendiente (HU-12).
 | Columna | Tipo | Nulo | Llave o restricción |
 | --- | --- | --- | --- |
 | id_factura | INTEGER (identity) | No | pk_factura |
-| num_factura | VARCHAR(20) | No | uq_factura_numero; Java lo arma como F-0001, F-0002… (decisión abierta 5) |
+| num_factura | VARCHAR(20) | No | uq_factura_numero; Java lo arma como F-0001, F-0002… (decisión abierta 4) |
 | id_atencion | INTEGER | No | fk_factura_atencion → atencion(id_atencion); uq_factura_atencion (TIENE_FACTURA 1:1) |
 | fecha_emision | DATE | No | |
 | costo_consulta | NUMERIC(12,2) | No | ck_factura_costo: mayor o igual a 0; el costo del tipo de consulta en ese momento |
@@ -400,6 +400,5 @@ Una por atención. Una deuda es una factura pendiente (HU-12).
 
 1. **persona.fecha_nacimiento y persona.sexo aceptan nulos**, porque el formulario de médicos no los pide. Java los exige al registrar un paciente. La otra opción es agregarlos al formulario de médicos y dejarlos obligatorios.
 2. **empleado.salario acepta nulos** por la misma razón (ningún formulario lo pide). fecha_contratacion la pone Java con la fecha del día al crear un médico.
-3. **tipo_consulta y empresa llevan activo**, que no está en el MER corregido ni en el borrador del plan, porque la pantalla de catálogos permite desactivar los cinco catálogos (HU-15 caso 2). Si se deja, hay que agregar el óvalo activo a esas dos entidades del MER; si no, la pantalla no debe ofrecer "Desactivar" en esos dos catálogos.
-4. **Choque de citas:** solo validación en Java (ya está hecha) o además el índice único parcial uq_cita_medico_activa.
-5. **num_factura:** Java lo arma con el número siguiente dentro de la transacción de facturar (F-0001, F-0002…). uq_factura_numero impide que se repita.
+3. **Choque de citas:** solo validación en Java (ya está hecha) o además el índice único parcial uq_cita_medico_activa.
+4. **num_factura:** Java lo arma con el número siguiente dentro de la transacción de facturar (F-0001, F-0002…). uq_factura_numero impide que se repita.
