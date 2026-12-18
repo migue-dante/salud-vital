@@ -66,7 +66,7 @@ public class UsuariosPanel extends Pantalla {
         tabla.getSelectionModel().addListSelectionListener(e -> {
             UsuarioResumen u = elegido();
             btnActivo.setEnabled(u != null);
-            btnActivo.setText(u != null && !u.activo() ? "Activar" : "Desactivar");
+            btnActivo.setText(u != null && !u.isActivo() ? "Activar" : "Desactivar");
         });
         btnActivo.setEnabled(false);
         btnActivo.addActionListener(e -> cambiarActivo());
@@ -148,7 +148,7 @@ public class UsuariosPanel extends Pantalla {
     private void pintarLista() {
         modelo.setRowCount(0);
         for (UsuarioResumen u : lista) {
-            modelo.addRow(new Object[]{u.nombreUsuario(), u.empleado(), textoRol(u.rol()), u.activo() ? "activo" : "inactivo"});
+            modelo.addRow(new Object[]{u.getNombreUsuario(), u.getEmpleado(), textoRol(u.getRol()), u.isActivo() ? "activo" : "inactivo"});
         }
     }
 
@@ -178,9 +178,9 @@ public class UsuariosPanel extends Pantalla {
         } finally {
             Arrays.fill(confirmar, ' ');
         }
-        // CORRECCIÓN ENTREGA 1 (obs. 4): antes se usaba e.rol() (el subtipo del empleado); ahora el rol elegido.
+        // CORRECCIÓN ENTREGA 1 (obs. 4): antes se usaba e.getRol() (el subtipo del empleado); ahora el rol elegido.
         Rol rol = Rol.values()[segRol.getSeleccion()];
-        UsuarioNuevo nuevo = new UsuarioNuevo(e.idPersona(), usuario, clave, rol);   // exactamente un rol (HU-17 caso 1)
+        UsuarioNuevo nuevo = new UsuarioNuevo(e.getIdPersona(), usuario, clave, rol);   // exactamente un rol (HU-17 caso 1)
         btnCrear.setEnabled(false);
         SegundoPlano.ejecutar(this, () -> servicio.crear(nuevo), id -> {
             aviso.exito("Usuario " + usuario + " creado con rol " + textoRol(rol) + ".");
@@ -200,15 +200,15 @@ public class UsuariosPanel extends Pantalla {
         if (u == null) {
             return;
         }
-        boolean nuevo = !u.activo();
+        boolean nuevo = !u.isActivo();
         SegundoPlano.ejecutar(this, () -> {
-            servicio.cambiarActivo(u.idUsuario(), nuevo);
+            servicio.cambiarActivo(u.getIdUsuario(), nuevo);
             return null;
         }, x -> {
-            lista.replaceAll(v -> v.idUsuario() == u.idUsuario()
-                    ? new UsuarioResumen(v.idUsuario(), v.nombreUsuario(), v.empleado(), v.rol(), nuevo) : v);
+            lista.replaceAll(v -> v.getIdUsuario() == u.getIdUsuario()
+                    ? new UsuarioResumen(v.getIdUsuario(), v.getNombreUsuario(), v.getEmpleado(), v.getRol(), nuevo) : v);
             pintarLista();
-            avisoLista.info("El usuario " + u.nombreUsuario() + (nuevo ? " quedó activo." : " quedó inactivo y ya no puede entrar."));
+            avisoLista.info("El usuario " + u.getNombreUsuario() + (nuevo ? " quedó activo." : " quedó inactivo y ya no puede entrar."));
         });
     }
 }

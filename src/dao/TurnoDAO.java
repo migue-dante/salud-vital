@@ -76,9 +76,9 @@ public class TurnoDAO {
     /** Paso 2 de asignar: crea el turno. */
     public void insertar(Connection con, TurnoNuevo t, LocalDate fecha, int numero) throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_TURNO_INSERTAR)) {
-            ps.setInt(1, t.idPaciente());
-            ps.setInt(2, t.idMedico());
-            ps.setInt(3, t.idTipoConsulta());
+            ps.setInt(1, t.getIdPaciente());
+            ps.setInt(2, t.getIdMedico());
+            ps.setInt(3, t.getIdTipoConsulta());
             ps.setObject(4, fecha);
             ps.setInt(5, numero);
             ps.executeUpdate();

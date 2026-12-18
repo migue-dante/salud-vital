@@ -151,7 +151,7 @@ public class ConveniosPanel extends Pantalla {
             LocalDate hoy = LocalDate.now();
             modelo.setRowCount(0);
             for (ConvenioResumen c : lista) {
-                modelo.addRow(new Object[]{c.nombre(), c.empresa(), Formato.fecha(c.fechaFin()), c.estado(hoy)});
+                modelo.addRow(new Object[]{c.getNombre(), c.getEmpresa(), Formato.fecha(c.getFechaFin()), c.estado(hoy)});
             }
             cboEmpresa.removeAllItems();
             empresas.forEach(cboEmpresa::addItem);
@@ -159,7 +159,7 @@ public class ConveniosPanel extends Pantalla {
             aplica.clear();
             porcentajes.clear();
             for (ItemCatalogo t : tipos) {
-                JCheckBox c = new JCheckBox(t.nombre());
+                JCheckBox c = new JCheckBox(t.getNombre());
                 c.setOpaque(false);
                 JTextField p = new JTextField(4);
                 p.setHorizontalAlignment(JTextField.RIGHT);
@@ -184,24 +184,24 @@ public class ConveniosPanel extends Pantalla {
             return;
         }
         ConvenioResumen c = lista.get(fila);
-        SegundoPlano.ejecutar(this, () -> servicio.descuentos(c.idConvenio()), descuentos -> {
-            idActual = c.idConvenio();
-            lblTitulo.setText(c.nombre());
+        SegundoPlano.ejecutar(this, () -> servicio.descuentos(c.getIdConvenio()), descuentos -> {
+            idActual = c.getIdConvenio();
+            lblTitulo.setText(c.getNombre());
             for (int i = 0; i < cboEmpresa.getItemCount(); i++) {
-                if (cboEmpresa.getItemAt(i).id() == c.idEmpresa()) {
+                if (cboEmpresa.getItemAt(i).getId() == c.getIdEmpresa()) {
                     cboEmpresa.setSelectedIndex(i);
                 }
             }
-            txtNombre.setText(c.nombre());
-            txtInicio.setFecha(c.fechaInicio());
-            txtFin.setFecha(c.fechaFin());
-            txtBeneficios.setText(c.beneficios());
+            txtNombre.setText(c.getNombre());
+            txtInicio.setFecha(c.getFechaInicio());
+            txtFin.setFecha(c.getFechaFin());
+            txtBeneficios.setText(c.getBeneficios());
             aplica.forEach((tipo, check) -> {
                 DescuentoConvenio d = descuentos.stream()
-                        .filter(x -> x.idTipoConsulta() == tipo.id()).findFirst().orElse(null);
+                        .filter(x -> x.getIdTipoConsulta() == tipo.getId()).findFirst().orElse(null);
                 check.setSelected(d != null);
                 porcentajes.get(tipo).setEnabled(d != null);
-                porcentajes.get(tipo).setText(d == null ? "" : d.porcentaje().stripTrailingZeros().toPlainString());
+                porcentajes.get(tipo).setText(d == null ? "" : d.getPorcentaje().stripTrailingZeros().toPlainString());
             });
             aviso.ocultar();
         });
@@ -238,12 +238,12 @@ public class ConveniosPanel extends Pantalla {
             }
             BigDecimal p = Validador.porcentaje(porcentajes.get(e.getKey()).getText());
             if (p == null) {                                                         // HU-14 caso 2
-                aviso.error("El descuento de " + e.getKey().nombre() + " debe estar entre 0 % y 100 %.");
+                aviso.error("El descuento de " + e.getKey().getNombre() + " debe estar entre 0 % y 100 %.");
                 return;
             }
-            descuentos.add(new DescuentoConvenio(e.getKey().id(), e.getKey().nombre(), p));
+            descuentos.add(new DescuentoConvenio(e.getKey().getId(), e.getKey().getNombre(), p));
         }
-        ConvenioNuevo convenio = new ConvenioNuevo(idActual, empresa.id(), txtNombre.getText().trim(),
+        ConvenioNuevo convenio = new ConvenioNuevo(idActual, empresa.getId(), txtNombre.getText().trim(),
                 txtBeneficios.getText().trim(), inicio, fin);
         btnGuardar.setEnabled(false);
         SegundoPlano.ejecutar(this, () -> servicio.guardar(convenio, descuentos), id -> {

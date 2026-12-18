@@ -119,7 +119,7 @@ public class CitasPanel extends Pantalla {
         pendiente = franja;
         especialidadPendiente = especialidad;
         llenando = true;                                   // que el cambio de fecha no recargue todavía
-        txtFecha.setFecha(franja.fecha());
+        txtFecha.setFecha(franja.getFecha());
         llenando = false;
         if (cboEspecialidad.getItemCount() > 0) {          // si aún no hay especialidades, se aplica al cargarlas
             aplicarEspecialidadPendiente();
@@ -132,7 +132,7 @@ public class CitasPanel extends Pantalla {
         especialidadPendiente = null;
         llenando = true;
         for (int i = 0; esp != null && i < cboEspecialidad.getItemCount(); i++) {
-            if (cboEspecialidad.getItemAt(i).id() == esp.id()) {
+            if (cboEspecialidad.getItemAt(i).getId() == esp.getId()) {
                 cboEspecialidad.setSelectedIndex(i);
             }
         }
@@ -271,14 +271,14 @@ public class CitasPanel extends Pantalla {
         }
         SegundoPlano.ejecutar(this, () -> {
             Optional<PacienteResumen> p = pacientes.buscarPorDocumento(doc);
-            BigDecimal deuda = p.isPresent() ? citas.deudaPendiente(p.get().idPersona()) : BigDecimal.ZERO;
+            BigDecimal deuda = p.isPresent() ? citas.deudaPendiente(p.get().getIdPersona()) : BigDecimal.ZERO;
             return new Object[]{p.orElse(null), deuda};
         }, d -> {
             paciente = (PacienteResumen) d[0];
             BigDecimal deuda = (BigDecimal) d[1];
             lblPaciente.setText(paciente == null
                     ? "No hay paciente con ese documento. Regístrelo en Pacientes."
-                    : paciente.nombreCompleto() + " · " + paciente.categoria());
+                    : paciente.getNombreCompleto() + " · " + paciente.getCategoria());
             if (deuda.signum() > 0) {                                           // HU-06 caso 3
                 avisoDeuda.alerta("Deuda pendiente: " + Formato.pesos(deuda)
                         + ". Puede agendar, pero avísele al paciente.");
@@ -294,16 +294,16 @@ public class CitasPanel extends Pantalla {
         if (esp == null) {
             return;
         }
-        SegundoPlano.ejecutar(this, () -> medicos.disponibles(esp.id(), fecha), franjas -> {
+        SegundoPlano.ejecutar(this, () -> medicos.disponibles(esp.getId(), fecha), franjas -> {
             franjasPorMedico.clear();
             for (FranjaLibre f : franjas) {
-                franjasPorMedico.computeIfAbsent(f.medico(), k -> new ArrayList<>()).add(f);
+                franjasPorMedico.computeIfAbsent(f.getMedico(), k -> new ArrayList<>()).add(f);
             }
             llenando = true;
             cboMedico.removeAllItems();
             franjasPorMedico.keySet().forEach(cboMedico::addItem);
             if (pendiente != null) {
-                cboMedico.setSelectedItem(pendiente.medico());
+                cboMedico.setSelectedItem(pendiente.getMedico());
             }
             llenando = false;
             pintarHoras();                                // una sola vez, ya con el médico elegido
@@ -317,12 +317,12 @@ public class CitasPanel extends Pantalla {
         horaElegida = null;
         List<FranjaLibre> horas = franjasPorMedico.getOrDefault((String) cboMedico.getSelectedItem(), List.of());
         for (FranjaLibre f : horas) {
-            JToggleButton b = new BotonHora(Formato.hora(f.hora()));
+            JToggleButton b = new BotonHora(Formato.hora(f.getHora()));
             b.setFocusPainted(false);
             b.addActionListener(e -> elegirHora(f));
             grupoHoras.add(b);
             panelHoras.add(b);
-            if (pendiente != null && pendiente.idMedico() == f.idMedico() && pendiente.hora().equals(f.hora())) {
+            if (pendiente != null && pendiente.getIdMedico() == f.getIdMedico() && pendiente.getHora().equals(f.getHora())) {
                 b.setSelected(true);
                 elegirHora(f);
             }
@@ -338,7 +338,7 @@ public class CitasPanel extends Pantalla {
 
     private void elegirHora(FranjaLibre f) {
         horaElegida = f;
-        btnAgendar.setText(f == null ? "Agendar cita" : "Agendar cita · " + Formato.hora(f.hora()));
+        btnAgendar.setText(f == null ? "Agendar cita" : "Agendar cita · " + Formato.hora(f.getHora()));
     }
 
     private void calcularCosto() {
@@ -349,11 +349,11 @@ public class CitasPanel extends Pantalla {
             return;
         }
         lblCosto.setForeground(Estilos.TEXTO);
-        int idPaciente = paciente.idPersona();
-        SegundoPlano.ejecutar(this, () -> costos.calcular(tipo.id(), idPaciente), (DetalleCosto d) ->
-                lblCosto.setText("<html>Costo base " + Formato.pesos(d.costoBase())
-                        + " &nbsp;·&nbsp; Descuento " + Formato.porcentaje(d.porcentajeDescuento())
-                        + " &nbsp;·&nbsp; <b>Total " + Formato.pesos(d.total()) + "</b></html>"));
+        int idPaciente = paciente.getIdPersona();
+        SegundoPlano.ejecutar(this, () -> costos.calcular(tipo.getId(), idPaciente), (DetalleCosto d) ->
+                lblCosto.setText("<html>Costo base " + Formato.pesos(d.getCostoBase())
+                        + " &nbsp;·&nbsp; Descuento " + Formato.porcentaje(d.getPorcentajeDescuento())
+                        + " &nbsp;·&nbsp; <b>Total " + Formato.pesos(d.getTotal()) + "</b></html>"));
     }
 
     private void agendar() {
@@ -366,10 +366,10 @@ public class CitasPanel extends Pantalla {
             avisoAgendar.error("Elija el tipo de consulta y una hora disponible.");
             return;
         }
-        CitaNueva nueva = new CitaNueva(paciente.idPersona(), horaElegida.idMedico(), tipo.id(),
-                horaElegida.fecha(), horaElegida.hora());
-        String resumen = paciente.nombreCompleto() + " con " + horaElegida.medico() + ", "
-                + Formato.fecha(nueva.fecha()) + " a las " + Formato.hora(nueva.hora());
+        CitaNueva nueva = new CitaNueva(paciente.getIdPersona(), horaElegida.getIdMedico(), tipo.getId(),
+                horaElegida.getFecha(), horaElegida.getHora());
+        String resumen = paciente.getNombreCompleto() + " con " + horaElegida.getMedico() + ", "
+                + Formato.fecha(nueva.getFecha()) + " a las " + Formato.hora(nueva.getHora());
         btnAgendar.setEnabled(false);
         SegundoPlano.ejecutar(this, () -> citas.agendar(nueva), id -> {
             avisoAgendar.exito("Cita agendada: " + resumen + ". Queda programada.");   // HU-06 caso 1
@@ -391,14 +391,14 @@ public class CitasPanel extends Pantalla {
     private void pintarDia() {
         modelo.setRowCount(0);
         for (CitaResumen c : citasDelDia) {
-            modelo.addRow(new Object[]{Formato.hora(c.hora()), c.paciente(), c.medico(), c.tipoConsulta(),
-                    textoEstado(c.estado())});
+            modelo.addRow(new Object[]{Formato.hora(c.getHora()), c.getPaciente(), c.getMedico(), c.getTipoConsulta(),
+                    textoEstado(c.getEstado())});
         }
         actualizarBotones();
     }
 
     private static String textoEstado(EstadoCita e) {
-        return e == EstadoCita.NO_ASISTIO ? "no asistió" : e.valorBD();
+        return e == EstadoCita.NO_ASISTIO ? "no asistió" : e.getValorBD();
     }
 
     private CitaResumen citaElegida() {
@@ -410,39 +410,39 @@ public class CitasPanel extends Pantalla {
     private void actualizarBotones() {
         CitaResumen c = citaElegida();
         boolean esHoy = LocalDate.now().equals(txtDia.getFecha());
-        btnLlegada.setEnabled(c != null && esHoy && c.estado().puedePasarA(EstadoCita.EN_CURSO));   // HU-08 caso 1
-        btnNoAsistio.setEnabled(c != null && c.estado().puedePasarA(EstadoCita.NO_ASISTIO));
-        btnCancelar.setEnabled(c != null && c.estado().puedePasarA(EstadoCita.CANCELADA));      // HU-07 caso 2
+        btnLlegada.setEnabled(c != null && esHoy && c.getEstado().puedePasarA(EstadoCita.EN_CURSO));   // HU-08 caso 1
+        btnNoAsistio.setEnabled(c != null && c.getEstado().puedePasarA(EstadoCita.NO_ASISTIO));
+        btnCancelar.setEnabled(c != null && c.getEstado().puedePasarA(EstadoCita.CANCELADA));      // HU-07 caso 2
     }
 
     /** Cambia el estado de la fila en la lista (así se ve el cambio aunque el servicio aún sea de mentira). */
     private void cambiarEstado(CitaResumen c, EstadoCita nuevo) {
-        citasDelDia.replaceAll(x -> x.idCita() == c.idCita()
-                ? new CitaResumen(x.idCita(), x.hora(), x.paciente(), x.medico(), x.tipoConsulta(), nuevo) : x);
+        citasDelDia.replaceAll(x -> x.getIdCita() == c.getIdCita()
+                ? new CitaResumen(x.getIdCita(), x.getHora(), x.getPaciente(), x.getMedico(), x.getTipoConsulta(), nuevo) : x);
         pintarDia();
     }
 
     private void registrarLlegada() {
         CitaResumen c = citaElegida();
-        SegundoPlano.ejecutar(this, () -> citas.registrarLlegada(c.idCita()), idAtencion -> {
+        SegundoPlano.ejecutar(this, () -> citas.registrarLlegada(c.getIdCita()), idAtencion -> {
             cambiarEstado(c, EstadoCita.EN_CURSO);
-            avisoDia.exito("Llegada registrada a las " + Formato.hora(LocalTime.now()) + ". " + c.paciente()
+            avisoDia.exito("Llegada registrada a las " + Formato.hora(LocalTime.now()) + ". " + c.getPaciente()
                     + " queda en curso; la atención se abrió en Atención y caja.");
         });
     }
 
     private void marcarNoAsistio() {
         CitaResumen c = citaElegida();
-        if (c.hora().isAfter(LocalTime.now()) && LocalDate.now().equals(txtDia.getFecha())) {
+        if (c.getHora().isAfter(LocalTime.now()) && LocalDate.now().equals(txtDia.getFecha())) {
             avisoDia.alerta("La hora de la cita todavía no ha pasado.");       // HU-08 caso 3
             return;
         }
         SegundoPlano.ejecutar(this, () -> {
-            citas.marcarNoAsistio(c.idCita());
+            citas.marcarNoAsistio(c.getIdCita());
             return null;
         }, x -> {
             cambiarEstado(c, EstadoCita.NO_ASISTIO);
-            avisoDia.info("La cita de " + c.paciente() + " quedó como no asistió.");
+            avisoDia.info("La cita de " + c.getPaciente() + " quedó como no asistió.");
         });
     }
 
@@ -452,7 +452,7 @@ public class CitasPanel extends Pantalla {
         motivo.setLineWrap(true);
         motivo.setWrapStyleWord(true);
         JPanel pregunta = new JPanel(new BorderLayout(0, 6));
-        pregunta.add(new JLabel("Motivo de la cancelación de " + c.paciente() + " (" + Formato.hora(c.hora()) + "):"),
+        pregunta.add(new JLabel("Motivo de la cancelación de " + c.getPaciente() + " (" + Formato.hora(c.getHora()) + "):"),
                 BorderLayout.NORTH);
         pregunta.add(new JScrollPane(motivo), BorderLayout.CENTER);
         int r = JOptionPane.showConfirmDialog(this, pregunta, "Cancelar cita",
@@ -462,11 +462,11 @@ public class CitasPanel extends Pantalla {
         }
         String texto = motivo.getText().trim();
         SegundoPlano.ejecutar(this, () -> {
-            citas.cancelar(c.idCita(), texto);                                 // HU-07 casos 1 y 3
+            citas.cancelar(c.getIdCita(), texto);                                 // HU-07 casos 1 y 3
             return null;
         }, x -> {
             cambiarEstado(c, EstadoCita.CANCELADA);
-            avisoDia.exito("Cita cancelada. El horario de las " + Formato.hora(c.hora()) + " quedó libre.");
+            avisoDia.exito("Cita cancelada. El horario de las " + Formato.hora(c.getHora()) + " quedó libre.");
         });
     }
 }

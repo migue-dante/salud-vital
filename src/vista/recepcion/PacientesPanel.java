@@ -222,7 +222,7 @@ public class PacientesPanel extends Pantalla {
                 try {
                     modelo.setRowCount(0);
                     for (PacienteResumen p : get()) {
-                        modelo.addRow(new Object[]{p.documento(), p.nombreCompleto(), p.categoria()});
+                        modelo.addRow(new Object[]{p.getDocumento(), p.getNombreCompleto(), p.getCategoria()});
                     }
                     lblResultado.setText(modelo.getRowCount() == 0
                             ? "No se encontraron pacientes."
@@ -251,7 +251,7 @@ public class PacientesPanel extends Pantalla {
             codeudor = encontrado.orElse(null);
             lblCodeudor.setText(codeudor == null
                     ? "No hay un paciente con ese documento."
-                    : "Codeudor: " + codeudor.nombreCompleto());
+                    : "Codeudor: " + codeudor.getNombreCompleto());
         });
     }
 
@@ -264,7 +264,7 @@ public class PacientesPanel extends Pantalla {
         PacienteNuevo nuevo = leerFormulario();
         btnRegistrar.setEnabled(false);
         SegundoPlano.ejecutar(this, () -> servicio.registrar(nuevo), id -> {
-            aviso.exito("Paciente registrado: " + nuevo.primerNombre() + " " + nuevo.primerApellido() + ".");
+            aviso.exito("Paciente registrado: " + nuevo.getPrimerNombre() + " " + nuevo.getPrimerApellido() + ".");
             limpiarCampos();
         }, () -> btnRegistrar.setEnabled(true));
     }
@@ -319,11 +319,11 @@ public class PacientesPanel extends Pantalla {
                 // CORRECCIÓN ENTREGA 1 (obs. 3): el subtipo sale del enum de la especialización, no de un texto suelto.
                 // El orden del selector (Afiliado, Particular, Convenio) es el mismo de SubtipoPaciente.
                 SubtipoPaciente.values()[categoria],
-                categoria == 0 && aseguradora != null ? aseguradora.id() : null,
+                categoria == 0 && aseguradora != null ? aseguradora.getId() : null,
                 categoria == 0 ? txtNumAfiliacion.getText().trim() : null,
                 categoria == 0 ? txtFechaAfiliacion.getFecha() : null,
-                categoria == 2 && convenio != null ? convenio.idConvenio() : null,
-                codeudor == null ? null : codeudor.idPersona());
+                categoria == 2 && convenio != null ? convenio.getIdConvenio() : null,
+                codeudor == null ? null : codeudor.getIdPersona());
     }
 
     private static String vacioANull(JTextField campo) {

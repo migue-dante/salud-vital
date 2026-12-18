@@ -99,7 +99,7 @@ public class PacienteDAO {
             throws SQLException {
         try (PreparedStatement ps = Sql.preparar(con, SQL_PACIENTE_INSERTAR)) {
             ps.setInt(1, idPersona);
-            ps.setString(2, categoria.valorBD());              // CORRECCIÓN ENTREGA 1 (obs. 3)
+            ps.setString(2, categoria.getValorBD());              // CORRECCIÓN ENTREGA 1 (obs. 3)
             ps.setObject(3, idCodeudor, Types.INTEGER);        // null = sin codeudor
             ps.executeUpdate();
         }

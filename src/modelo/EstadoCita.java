@@ -12,7 +12,7 @@ public enum EstadoCita {
 
     EstadoCita(String valorBD) { this.valorBD = valorBD; }
 
-    public String valorBD() { return valorBD; }
+    public String getValorBD() { return valorBD; }
 
     public boolean puedePasarA(EstadoCita destino) {
         return switch (this) {

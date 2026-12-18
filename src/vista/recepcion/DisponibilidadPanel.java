@@ -145,10 +145,10 @@ public class DisponibilidadPanel extends Pantalla {
             return;
         }
         btnConsultar.setEnabled(false);
-        SegundoPlano.ejecutar(this, () -> medicos.disponibles(especialidad.id(), fecha),
+        SegundoPlano.ejecutar(this, () -> medicos.disponibles(especialidad.getId(), fecha),
                 franjas -> {
                     especialidadConsultada = especialidad;
-                    mostrar(franjas, especialidad.nombre(), fecha);
+                    mostrar(franjas, especialidad.getNombre(), fecha);
                 },
                 () -> btnConsultar.setEnabled(true));
     }
@@ -160,7 +160,7 @@ public class DisponibilidadPanel extends Pantalla {
         elegir(null);
         Map<Integer, List<FranjaLibre>> porMedico = new LinkedHashMap<>();
         for (FranjaLibre f : franjas) {
-            porMedico.computeIfAbsent(f.idMedico(), k -> new java.util.ArrayList<>()).add(f);
+            porMedico.computeIfAbsent(f.getIdMedico(), k -> new java.util.ArrayList<>()).add(f);
         }
         if (porMedico.isEmpty()) {                                  // HU-02 caso 2
             lblResumen.setText("Sin médicos disponibles · " + Formato.fecha(fecha));
@@ -180,7 +180,7 @@ public class DisponibilidadPanel extends Pantalla {
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
         botones.setOpaque(false);
         for (FranjaLibre f : horas) {
-            JToggleButton b = new BotonHora(Formato.hora(f.hora()));
+            JToggleButton b = new BotonHora(Formato.hora(f.getHora()));
             b.setFocusPainted(false);
             b.addActionListener(e -> elegir(f));
             grupoHoras.add(b);
@@ -189,7 +189,7 @@ public class DisponibilidadPanel extends Pantalla {
         JPanel datos = new JPanel();
         datos.setLayout(new BoxLayout(datos, BoxLayout.Y_AXIS));
         datos.setOpaque(false);
-        datos.add(Estilos.etiqueta(horas.get(0).medico(), Font.BOLD, 15f, Estilos.AZUL));
+        datos.add(Estilos.etiqueta(horas.get(0).getMedico(), Font.BOLD, 15f, Estilos.AZUL));
         datos.add(Estilos.seccion("Horas libres (" + horas.size() + ")"));
 
         JPanel tarjeta = new JPanel(new BorderLayout(0, 0));
@@ -222,9 +222,9 @@ public class DisponibilidadPanel extends Pantalla {
         if (f == null) {
             grupoHoras.clearSelection();
         }
-        lblMedico.setText(f == null ? "—" : f.medico());
-        lblFecha.setText(f == null ? "—" : Formato.fecha(f.fecha()));
-        lblHora.setText(f == null ? "—" : Formato.hora(f.hora()));
+        lblMedico.setText(f == null ? "—" : f.getMedico());
+        lblFecha.setText(f == null ? "—" : Formato.fecha(f.getFecha()));
+        lblHora.setText(f == null ? "—" : Formato.hora(f.getHora()));
         btnAgendar.setEnabled(f != null);
     }
 }

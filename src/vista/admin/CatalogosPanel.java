@@ -45,7 +45,7 @@ public class CatalogosPanel extends Pantalla {
         for (int i = 0; i < catalogos.length; i++) {
             Pestana p = new Pestana(catalogos[i]);
             pestanas.add(p);
-            titulos[i] = catalogos[i].titulo();
+            titulos[i] = catalogos[i].getTitulo();
             contenido.add(p, titulos[i]);
         }
         Segmentado barra = new Segmentado(titulos);
@@ -87,7 +87,7 @@ public class CatalogosPanel extends Pantalla {
             this.tipo = tipo;
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(14, 0, 0, 0));
-            modelo = TablaHelper.modeloSoloLectura("Nombre", tipo.detalle(), "Estado");
+            modelo = TablaHelper.modeloSoloLectura("Nombre", tipo.getDetalle(), "Estado");
             tabla = TablaHelper.tabla(modelo);
             TablaHelper.columnaChip(tabla, 2);
             TablaHelper.anchos(tabla, 42, 40, 18);
@@ -122,7 +122,7 @@ public class CatalogosPanel extends Pantalla {
             form.add(Box.createVerticalStrut(14));
             form.add(Estilos.campo("Nombre (único)", txtNombre));
             form.add(Box.createVerticalStrut(10));
-            form.add(Estilos.campo(tipo.detalle() + (tipo.detalleEsDinero() ? " en pesos" : ""), txtDetalle));
+            form.add(Estilos.campo(tipo.getDetalle() + (tipo.detalleEsDinero() ? " en pesos" : ""), txtDetalle));
             form.add(Box.createVerticalStrut(12));
             form.add(aviso);
             form.add(Box.createVerticalStrut(12));
@@ -140,8 +140,8 @@ public class CatalogosPanel extends Pantalla {
                 items = new ArrayList<>(lista);
                 modelo.setRowCount(0);
                 for (ItemCatalogo i : items) {
-                    String detalle = tipo.detalleEsDinero() ? Formato.pesos(new BigDecimal(i.detalle())) : i.detalle();
-                    modelo.addRow(new Object[]{i.nombre(), detalle, i.activo() ? "activo" : "inactivo"});
+                    String detalle = tipo.detalleEsDinero() ? Formato.pesos(new BigDecimal(i.getDetalle())) : i.getDetalle();
+                    modelo.addRow(new Object[]{i.getNombre(), detalle, i.isActivo() ? "activo" : "inactivo"});
                 }
             });
         }
@@ -152,10 +152,10 @@ public class CatalogosPanel extends Pantalla {
                 return;
             }
             actual = items.get(fila);
-            lblTitulo.setText(actual.nombre());
-            txtNombre.setText(actual.nombre());
-            txtDetalle.setText(actual.detalle());
-            btnActivo.setText(actual.activo() ? "Desactivar" : "Activar");
+            lblTitulo.setText(actual.getNombre());
+            txtNombre.setText(actual.getNombre());
+            txtDetalle.setText(actual.getDetalle());
+            btnActivo.setText(actual.isActivo() ? "Desactivar" : "Activar");
             btnActivo.setVisible(true);
             aviso.ocultar();
         }
@@ -180,13 +180,13 @@ public class CatalogosPanel extends Pantalla {
             if (tipo.detalleEsDinero()) {
                 BigDecimal valor = Validador.dineroNoNegativo(detalle);
                 if (valor == null) {
-                    aviso.error("El " + tipo.detalle().toLowerCase() + " debe ser un número mayor o igual a 0.");
+                    aviso.error("El " + tipo.getDetalle().toLowerCase() + " debe ser un número mayor o igual a 0.");
                     return;
                 }
                 detalle = valor.toPlainString();
             }
-            ItemCatalogo item = new ItemCatalogo(actual == null ? 0 : actual.id(), nombre, detalle,
-                    actual == null || actual.activo());
+            ItemCatalogo item = new ItemCatalogo(actual == null ? 0 : actual.getId(), nombre, detalle,
+                    actual == null || actual.isActivo());
             SegundoPlano.ejecutar(this, () -> servicio.guardar(tipo, item), id -> {
                 aviso.exito("Guardado: " + nombre + ". Ya aparece en las listas de selección.");
                 cargar();
@@ -198,13 +198,13 @@ public class CatalogosPanel extends Pantalla {
                 return;
             }
             ItemCatalogo item = actual;
-            boolean nuevo = !item.activo();
+            boolean nuevo = !item.isActivo();
             SegundoPlano.ejecutar(this, () -> {
-                servicio.cambiarActivo(tipo, item.id(), nuevo);
+                servicio.cambiarActivo(tipo, item.getId(), nuevo);
                 return null;
             }, x -> {
-                aviso.info(item.nombre() + (nuevo ? " quedó activo." : " quedó inactivo y ya no sale en las listas."));
-                actual = new ItemCatalogo(item.id(), item.nombre(), item.detalle(), nuevo);
+                aviso.info(item.getNombre() + (nuevo ? " quedó activo." : " quedó inactivo y ya no sale en las listas."));
+                actual = new ItemCatalogo(item.getId(), item.getNombre(), item.getDetalle(), nuevo);
                 btnActivo.setText(nuevo ? "Desactivar" : "Activar");
                 cargar();
             });

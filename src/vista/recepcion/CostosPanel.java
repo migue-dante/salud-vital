@@ -186,13 +186,13 @@ public class CostosPanel extends Pantalla {
             List<Object[]> filasConvenios = new ArrayList<>();
             LocalDate hoy = LocalDate.now();
             for (ConvenioResumen c : convenios.listar()) {
-                List<DescuentoConvenio> ds = convenios.descuentos(c.idConvenio());
-                String porcentajes = ds.stream().map(d -> Formato.porcentaje(d.porcentaje()))
+                List<DescuentoConvenio> ds = convenios.descuentos(c.getIdConvenio());
+                String porcentajes = ds.stream().map(d -> Formato.porcentaje(d.getPorcentaje()))
                         .distinct().collect(Collectors.joining(", "));
                 String aplica = ds.size() == tipos.size() ? "Todas" : ds.stream()
-                        .map(DescuentoConvenio::tipoConsulta).collect(Collectors.joining(", "));
-                filasConvenios.add(new Object[]{c.nombre(), porcentajes, aplica,
-                        Formato.fecha(c.fechaFin()), c.estado(hoy)});
+                        .map(DescuentoConvenio::getTipoConsulta).collect(Collectors.joining(", "));
+                filasConvenios.add(new Object[]{c.getNombre(), porcentajes, aplica,
+                        Formato.fecha(c.getFechaFin()), c.estado(hoy)});
             }
             return new Object[]{tipos, filasConvenios};
         }, datos -> {
@@ -202,7 +202,7 @@ public class CostosPanel extends Pantalla {
             Object elegido = cboTipo.getSelectedItem();
             cboTipo.removeAllItems();
             for (ItemCatalogo t : tipos) {
-                modeloTipos.addRow(new Object[]{t.nombre(), Formato.pesos(new BigDecimal(t.detalle()))});
+                modeloTipos.addRow(new Object[]{t.getNombre(), Formato.pesos(new BigDecimal(t.getDetalle()))});
                 cboTipo.addItem(t);
             }
             if (elegido != null) {
@@ -231,8 +231,8 @@ public class CostosPanel extends Pantalla {
             }
             aviso.ocultar();
             btnIrAPacientes.setVisible(false);
-            lblPaciente.setText(paciente.nombreCompleto());
-            chipCategoria.setTexto(paciente.categoria().toString());   // CORRECCIÓN ENTREGA 1 (obs. 3): ahora es SubtipoPaciente
+            lblPaciente.setText(paciente.getNombreCompleto());
+            chipCategoria.setTexto(paciente.getCategoria().toString());   // CORRECCIÓN ENTREGA 1 (obs. 3): ahora es SubtipoPaciente
             panelPaciente.setVisible(true);
             calcular();
         });
@@ -244,16 +244,16 @@ public class CostosPanel extends Pantalla {
         if (paciente == null || tipo == null) {
             return;
         }
-        int idPaciente = paciente.idPersona();
-        SegundoPlano.ejecutar(this, () -> costos.calcular(tipo.id(), idPaciente), (DetalleCosto d) -> {
-            lblBase.setText(Formato.pesos(d.costoBase()));
-            boolean hayDescuento = d.porcentajeDescuento().signum() > 0;
+        int idPaciente = paciente.getIdPersona();
+        SegundoPlano.ejecutar(this, () -> costos.calcular(tipo.getId(), idPaciente), (DetalleCosto d) -> {
+            lblBase.setText(Formato.pesos(d.getCostoBase()));
+            boolean hayDescuento = d.getPorcentajeDescuento().signum() > 0;
             lblDescuentoTexto.setText(hayDescuento
-                    ? "Descuento convenio (" + Formato.porcentaje(d.porcentajeDescuento()) + ")"
-                    : "Sin descuento · paciente " + paciente.categoria());
-            lblDescuento.setText(hayDescuento ? "− " + Formato.pesos(d.valorDescuento()) : "$ 0");
+                    ? "Descuento convenio (" + Formato.porcentaje(d.getPorcentajeDescuento()) + ")"
+                    : "Sin descuento · paciente " + paciente.getCategoria());
+            lblDescuento.setText(hayDescuento ? "− " + Formato.pesos(d.getValorDescuento()) : "$ 0");
             lblDescuento.setForeground(hayDescuento ? new Color(0x05595C) : Estilos.TEXTO_SUAVE);
-            lblTotal.setText(Formato.pesos(d.total()));
+            lblTotal.setText(Formato.pesos(d.getTotal()));
             panelDesglose.setVisible(true);
             revalidate();
         });

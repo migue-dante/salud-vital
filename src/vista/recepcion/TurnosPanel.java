@@ -190,7 +190,7 @@ public class TurnosPanel extends Pantalla {
             paciente = p.orElse(null);
             lblPaciente.setText(paciente == null
                     ? "No hay paciente con ese documento. Regístrelo en Pacientes."
-                    : paciente.nombreCompleto() + " · " + paciente.categoria());
+                    : paciente.getNombreCompleto() + " · " + paciente.getCategoria());
         });
     }
 
@@ -201,16 +201,16 @@ public class TurnosPanel extends Pantalla {
             return;
         }
         aviso.ocultar();
-        SegundoPlano.ejecutar(this, () -> turnos.medicoLibreAhora(esp.id()), (Optional<FranjaLibre> m) -> {
+        SegundoPlano.ejecutar(this, () -> turnos.medicoLibreAhora(esp.getId()), (Optional<FranjaLibre> m) -> {
             medicoLibre = m.orElse(null);
             panelMedico.setVisible(medicoLibre != null);
             btnAsignar.setEnabled(medicoLibre != null);
             if (medicoLibre == null) {
-                aviso.error("No hay médicos de " + esp.nombre() + " disponibles en este momento. "
+                aviso.error("No hay médicos de " + esp.getNombre() + " disponibles en este momento. "
                         + "No se puede asignar el turno.");
             } else {
-                lblMedico.setText(medicoLibre.medico());
-                lblLibre.setText("Libre hasta las " + Formato.hora(medicoLibre.hora()));
+                lblMedico.setText(medicoLibre.getMedico());
+                lblLibre.setText("Libre hasta las " + Formato.hora(medicoLibre.getHora()));
             }
             revalidate();
         });
@@ -226,15 +226,15 @@ public class TurnosPanel extends Pantalla {
             aviso.error("Elija una especialidad con médico disponible y el tipo de consulta.");
             return;
         }
-        TurnoNuevo nuevo = new TurnoNuevo(paciente.idPersona(), medicoLibre.idMedico(), tipo.id());
-        String nombre = paciente.nombreCompleto();
-        String medico = medicoLibre.medico();
+        TurnoNuevo nuevo = new TurnoNuevo(paciente.getIdPersona(), medicoLibre.getIdMedico(), tipo.getId());
+        String nombre = paciente.getNombreCompleto();
+        String medico = medicoLibre.getMedico();
         btnAsignar.setEnabled(false);
         SegundoPlano.ejecutar(this, () -> turnos.asignar(nuevo), numero -> {
             aviso.exito("Turno " + numero + " asignado. " + nombre + " queda en espera con " + medico + ".");
             // Se agrega a la lista sin volver a consultar (igual que cambiarEstado). Con la BD real
             // también sirve cargarLista(), porque el turno ya quedó guardado.
-            lista.add(new TurnoResumen(numero, numero, nombre, medico, tipo.nombre(), LocalTime.now(), "en espera"));
+            lista.add(new TurnoResumen(numero, numero, nombre, medico, tipo.getNombre(), LocalTime.now(), "en espera"));
             pintarLista();
         }, () -> btnAsignar.setEnabled(medicoLibre != null));
     }
@@ -249,10 +249,10 @@ public class TurnosPanel extends Pantalla {
     private void pintarLista() {
         modelo.setRowCount(0);
         for (TurnoResumen t : lista) {
-            modelo.addRow(new Object[]{t.numTurno(), t.paciente(), t.medico(), t.tipoConsulta(),
-                    Formato.hora(t.horaAsignacion()), t.estado()});
+            modelo.addRow(new Object[]{t.getNumTurno(), t.getPaciente(), t.getMedico(), t.getTipoConsulta(),
+                    Formato.hora(t.getHoraAsignacion()), t.getEstado()});
         }
-        long enEspera = lista.stream().filter(t -> t.estado().equals("en espera")).count();
+        long enEspera = lista.stream().filter(t -> t.getEstado().equals("en espera")).count();
         lblConteo.setText(Formato.fecha(LocalDate.now()) + " · " + enEspera + " en espera");
         actualizarBotones();
     }
@@ -264,20 +264,20 @@ public class TurnosPanel extends Pantalla {
 
     private void actualizarBotones() {
         TurnoResumen t = turnoElegido();
-        boolean enEspera = t != null && t.estado().equals("en espera");
+        boolean enEspera = t != null && t.getEstado().equals("en espera");
         btnPasar.setEnabled(enEspera);
         btnCancelar.setEnabled(enEspera);
     }
 
     private void cambiarEstado(TurnoResumen t, String estado) {
-        lista.replaceAll(x -> x.idTurno() == t.idTurno() ? new TurnoResumen(x.idTurno(), x.numTurno(), x.paciente(),
-                x.medico(), x.tipoConsulta(), x.horaAsignacion(), estado) : x);
+        lista.replaceAll(x -> x.getIdTurno() == t.getIdTurno() ? new TurnoResumen(x.getIdTurno(), x.getNumTurno(), x.getPaciente(),
+                x.getMedico(), x.getTipoConsulta(), x.getHoraAsignacion(), estado) : x);
         pintarLista();
     }
 
     private void pasarAConsulta() {
         TurnoResumen t = turnoElegido();
-        SegundoPlano.ejecutar(this, () -> turnos.iniciarAtencion(t.idTurno()), idAtencion -> {
+        SegundoPlano.ejecutar(this, () -> turnos.iniciarAtencion(t.getIdTurno()), idAtencion -> {
             cambiarEstado(t, "atendido");
             irAAtencion.run();                          // la atención nueva se ve en Atención y caja
         });
@@ -286,11 +286,11 @@ public class TurnosPanel extends Pantalla {
     private void cancelar() {
         TurnoResumen t = turnoElegido();
         SegundoPlano.ejecutar(this, () -> {
-            turnos.cancelar(t.idTurno());
+            turnos.cancelar(t.getIdTurno());
             return null;
         }, x -> {
             cambiarEstado(t, "cancelado");
-            avisoLista.info("Turno " + t.numTurno() + " cancelado.");
+            avisoLista.info("Turno " + t.getNumTurno() + " cancelado.");
         });
     }
 }

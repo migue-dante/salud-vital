@@ -64,10 +64,10 @@ public class UsuarioService {
     public int crear(UsuarioNuevo u) throws SQLException {
         // CORRECCIÓN ENTREGA 1 (obs. 4): el rol ya no se deduce del tipo de empleado, así que se exige
         // que venga elegido. Cada usuario tiene exactamente un rol (HU-17 caso 1).
-        if (u.rol() == null) {
+        if (u.getRol() == null) {
             throw new IllegalArgumentException("Elija el rol del usuario.");
         }
-        if (DATOS_DE_MENTIRA && listar().stream().anyMatch(x -> x.nombreUsuario().equalsIgnoreCase(u.nombreUsuario()))) {
+        if (DATOS_DE_MENTIRA && listar().stream().anyMatch(x -> x.getNombreUsuario().equalsIgnoreCase(u.getNombreUsuario()))) {
             throw new IllegalArgumentException("Ese nombre de usuario ya está en uso.");   // HU-17 caso 2
         }
         if (DATOS_DE_MENTIRA) {
@@ -75,7 +75,7 @@ public class UsuarioService {
         }
         // La clave se convierte en hash aquí y nunca llega a la base. uq_usuario_nombre rechaza un nombre
         // repetido (HU-17 caso 2) y util.MensajesBD lo traduce. CORRECCIÓN ENTREGA 1 (obs. 4): se guarda el rol.
-        return usuarioDAO.insertar(u.idPersona(), u.nombreUsuario().trim(), PasswordUtil.hash(u.clave()), u.rol());
+        return usuarioDAO.insertar(u.getIdPersona(), u.getNombreUsuario().trim(), PasswordUtil.hash(u.getClave()), u.getRol());
     }
 
     public void cambiarActivo(int idUsuario, boolean activo) throws SQLException {

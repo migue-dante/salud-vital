@@ -103,15 +103,15 @@ public class TarifasPanel extends Pantalla {
 
     private void cargar() {
         SegundoPlano.ejecutar(this, () -> servicio.listarActivos(Catalogo.TIPO_CONSULTA), lista -> {
-            int elegido = actual == null ? -1 : actual.id();
+            int elegido = actual == null ? -1 : actual.getId();
             tipos = new ArrayList<>(lista);
             modelo.setRowCount(0);
             for (int i = 0; i < tipos.size(); i++) {
                 ItemCatalogo t = tipos.get(i);
-                modelo.addRow(new Object[]{t.nombre(), Formato.pesos(new BigDecimal(t.detalle()))});
-                if (t.id() == elegido) {                               // refresca el costo vigente mostrado
+                modelo.addRow(new Object[]{t.getNombre(), Formato.pesos(new BigDecimal(t.getDetalle()))});
+                if (t.getId() == elegido) {                               // refresca el costo vigente mostrado
                     actual = t;
-                    lblVigente.setText(Formato.pesos(new BigDecimal(t.detalle())));
+                    lblVigente.setText(Formato.pesos(new BigDecimal(t.getDetalle())));
                 }
             }
         });
@@ -123,9 +123,9 @@ public class TarifasPanel extends Pantalla {
             return;
         }
         actual = tipos.get(fila);
-        lblNombre.setText(actual.nombre());
-        lblVigente.setText(Formato.pesos(new BigDecimal(actual.detalle())));
-        txtNuevo.setText(actual.detalle());
+        lblNombre.setText(actual.getNombre());
+        lblVigente.setText(Formato.pesos(new BigDecimal(actual.getDetalle())));
+        txtNuevo.setText(actual.getDetalle());
         btnGuardar.setEnabled(true);
         aviso.ocultar();
     }
@@ -139,7 +139,7 @@ public class TarifasPanel extends Pantalla {
             aviso.error("El costo no puede quedar vacío ni ser negativo.");
             return;
         }
-        int id = actual.id();
+        int id = actual.getId();
         SegundoPlano.ejecutar(this, () -> {
             servicio.actualizarCosto(id, nuevo);
             return null;

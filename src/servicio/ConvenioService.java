@@ -37,7 +37,7 @@ public class ConvenioService {
     /** Solo los vigentes hoy: son los que se pueden asignar a un paciente nuevo. */
     public List<ConvenioResumen> listarVigentes() throws SQLException {
         LocalDate hoy = LocalDate.now();
-        return listar().stream().filter(c -> c.activo() && c.estado(hoy).equals("vigente")).toList();
+        return listar().stream().filter(c -> c.isActivo() && c.estado(hoy).equals("vigente")).toList();
     }
 
     public List<DescuentoConvenio> descuentos(int idConvenio) throws SQLException {
@@ -67,21 +67,21 @@ public class ConvenioService {
 
     /** Guarda el convenio y sus descuentos en una sola transacción (convenio + descuentos). */
     public int guardar(ConvenioNuevo c, List<DescuentoConvenio> descuentos) throws SQLException {
-        if (c.fechaFin().isBefore(c.fechaInicio())) {
+        if (c.getFechaFin().isBefore(c.getFechaInicio())) {
             throw new IllegalArgumentException("La fecha de fin no puede ser anterior a la de inicio.");
         }
         for (DescuentoConvenio d : descuentos) {
-            if (d.porcentaje().signum() < 0 || d.porcentaje().compareTo(new BigDecimal("100")) > 0) {
-                throw new IllegalArgumentException("El descuento de " + d.tipoConsulta() + " debe estar entre 0 % y 100 %.");
+            if (d.getPorcentaje().signum() < 0 || d.getPorcentaje().compareTo(new BigDecimal("100")) > 0) {
+                throw new IllegalArgumentException("El descuento de " + d.getTipoConsulta() + " debe estar entre 0 % y 100 %.");
             }
         }
         if (DATOS_DE_MENTIRA) {
-            return c.idConvenio() == 0 ? 4 : c.idConvenio();
+            return c.getIdConvenio() == 0 ? 4 : c.getIdConvenio();
         }
         try (Connection con = ConexionBD.getConnection()) {
             con.setAutoCommit(false);                          // BEGIN
             try {
-                int id = c.idConvenio();
+                int id = c.getIdConvenio();
                 if (id == 0) {
                     id = convenioDAO.insertar(con, c);
                 } else {

@@ -25,11 +25,84 @@ import java.util.Set;
 public class MedicoDAO {
 
     /** Una franja del horario de un médico en un día concreto (para calcular la disponibilidad). */
-    public record FranjaDelDia(int idMedico, String medico, LocalTime desde, LocalTime hasta) { }
+    public static class FranjaDelDia {
+        private final int idMedico;
+        private final String medico;
+        private final LocalTime desde;
+        private final LocalTime hasta;
+
+        public FranjaDelDia(int idMedico, String medico, LocalTime desde, LocalTime hasta) {
+            this.idMedico = idMedico;
+            this.medico = medico;
+            this.desde = desde;
+            this.hasta = hasta;
+        }
+
+        public int getIdMedico() {
+            return idMedico;
+        }
+
+        public String getMedico() {
+            return medico;
+        }
+
+        public LocalTime getDesde() {
+            return desde;
+        }
+
+        public LocalTime getHasta() {
+            return hasta;
+        }
+    }
 
     /** Los datos guardados de un médico, tal como salen de la base, para llenar el formulario. */
-    public record DatosMedico(String tipoDocumento, String numDocumento, String nombres, String apellidos,
-                              String registroMedico, int aniosExperiencia, Integer idSupervisor) { }
+    public static class DatosMedico {
+        private final String tipoDocumento;
+        private final String numDocumento;
+        private final String nombres;
+        private final String apellidos;
+        private final String registroMedico;
+        private final int aniosExperiencia;
+        private final Integer idSupervisor;
+
+        public DatosMedico(String tipoDocumento, String numDocumento, String nombres, String apellidos, String registroMedico, int aniosExperiencia, Integer idSupervisor) {
+            this.tipoDocumento = tipoDocumento;
+            this.numDocumento = numDocumento;
+            this.nombres = nombres;
+            this.apellidos = apellidos;
+            this.registroMedico = registroMedico;
+            this.aniosExperiencia = aniosExperiencia;
+            this.idSupervisor = idSupervisor;
+        }
+
+        public String getTipoDocumento() {
+            return tipoDocumento;
+        }
+
+        public String getNumDocumento() {
+            return numDocumento;
+        }
+
+        public String getNombres() {
+            return nombres;
+        }
+
+        public String getApellidos() {
+            return apellidos;
+        }
+
+        public String getRegistroMedico() {
+            return registroMedico;
+        }
+
+        public int getAniosExperiencia() {
+            return aniosExperiencia;
+        }
+
+        public Integer getIdSupervisor() {
+            return idSupervisor;
+        }
+    }
 
     // Ficha -> ID: SQL_MEDICO_LISTAR | Parámetros: ninguno
     //          Devuelve: id_persona, nombre_completo, registro_medico, especialidades (los nombres en un solo
@@ -251,9 +324,9 @@ public class MedicoDAO {
         try (PreparedStatement ps = Sql.preparar(con, SQL_MEDICO_INSERTAR_HORARIO)) {
             for (HorarioMedico h : horarios) {
                 ps.setInt(1, idMedico);
-                ps.setInt(2, h.dia().getValue());
-                ps.setObject(3, h.desde());
-                ps.setObject(4, h.hasta());
+                ps.setInt(2, h.getDia().getValue());
+                ps.setObject(3, h.getDesde());
+                ps.setObject(4, h.getHasta());
                 ps.addBatch();
             }
             ps.executeBatch();

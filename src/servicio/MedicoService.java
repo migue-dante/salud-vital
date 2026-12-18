@@ -49,9 +49,9 @@ public class MedicoService {
             if (d == null) {
                 return Optional.empty();
             }
-            return Optional.of(new MedicoNuevo(idMedico, d.tipoDocumento(), d.numDocumento(), d.nombres(),
-                    d.apellidos(), d.registroMedico(), d.aniosExperiencia(),
-                    medicoDAO.especialidades(idMedico), d.idSupervisor(), medicoDAO.horarios(idMedico)));
+            return Optional.of(new MedicoNuevo(idMedico, d.getTipoDocumento(), d.getNumDocumento(), d.getNombres(),
+                    d.getApellidos(), d.getRegistroMedico(), d.getAniosExperiencia(),
+                    medicoDAO.especialidades(idMedico), d.getIdSupervisor(), medicoDAO.horarios(idMedico)));
         }
         return switch (idMedico) {                             // DATOS DE MENTIRA
             case 201 -> Optional.of(new MedicoNuevo(201, "CC", "16789012", "Jorge Iván", "Rendón Castro", "RM-10234", 14,
@@ -76,37 +76,37 @@ public class MedicoService {
 
     /** Valida las reglas de HU-16 y guarda. Devuelve el id del médico. */
     public int guardar(MedicoNuevo m) throws SQLException {
-        if (m.idEspecialidades().isEmpty() || m.horarios().isEmpty()) {
+        if (m.getIdEspecialidades().isEmpty() || m.getHorarios().isEmpty()) {
             throw new IllegalArgumentException("Un médico necesita al menos una especialidad y una franja de horario.");
         }
-        if (m.idSupervisor() != null && m.idSupervisor() == m.idPersona()) {
+        if (m.getIdSupervisor() != null && m.getIdSupervisor() == m.getIdPersona()) {
             throw new IllegalArgumentException("Un médico no puede ser su propio supervisor.");
         }
-        for (HorarioMedico h : m.horarios()) {
-            if (!h.desde().isBefore(h.hasta())) {
-                throw new IllegalArgumentException("En " + HorarioMedico.nombreDia(h.dia()) + " la hora de inicio debe ser antes de la de fin.");
+        for (HorarioMedico h : m.getHorarios()) {
+            if (!h.getDesde().isBefore(h.getHasta())) {
+                throw new IllegalArgumentException("En " + HorarioMedico.nombreDia(h.getDia()) + " la hora de inicio debe ser antes de la de fin.");
             }
         }
         if (DATOS_DE_MENTIRA) {
-            return m.idPersona() == 0 ? 205 : m.idPersona();
+            return m.getIdPersona() == 0 ? 205 : m.getIdPersona();
         }
         DatosPersona persona = DatosPersona.de(m);
         try (Connection con = ConexionBD.getConnection()) {
             con.setAutoCommit(false);                          // BEGIN: persona + empleado + medico + N:M + horario
             try {
-                int id = m.idPersona();
+                int id = m.getIdPersona();
                 if (id == 0) {
                     // Si la persona ya existe (por ejemplo, es paciente) se reutiliza: especialización solapada.
-                    Optional<Integer> existente = personaDAO.idPorDocumento(con, persona.numDocumento());
+                    Optional<Integer> existente = personaDAO.idPorDocumento(con, persona.getNumDocumento());
                     id = existente.isPresent() ? existente.get() : personaDAO.insertar(con, persona);
                     medicoDAO.insertarEmpleado(con, id);       // si ya era empleado, la llave primaria lo rechaza
-                    medicoDAO.insertar(con, id, m.registroMedico().trim(), m.aniosExperiencia(), m.idSupervisor());
+                    medicoDAO.insertar(con, id, m.getRegistroMedico().trim(), m.getAniosExperiencia(), m.getIdSupervisor());
                 } else {
                     personaDAO.actualizarBasicos(con, id, persona);
-                    medicoDAO.actualizar(con, id, m.registroMedico().trim(), m.aniosExperiencia(), m.idSupervisor());
+                    medicoDAO.actualizar(con, id, m.getRegistroMedico().trim(), m.getAniosExperiencia(), m.getIdSupervisor());
                 }
-                medicoDAO.reemplazarEspecialidades(con, id, m.idEspecialidades());
-                medicoDAO.reemplazarHorarios(con, id, m.horarios());
+                medicoDAO.reemplazarEspecialidades(con, id, m.getIdEspecialidades());
+                medicoDAO.reemplazarHorarios(con, id, m.getHorarios());
                 con.commit();                                  // COMMIT
                 return id;
             } catch (SQLException | RuntimeException e) {
@@ -134,7 +134,7 @@ public class MedicoService {
     private static boolean cabeEnHorario(LocalDateTime cita, List<HorarioMedico> horario) {
         LocalTime hora = cita.toLocalTime();
         for (HorarioMedico h : horario) {
-            if (h.dia() == cita.getDayOfWeek() && !hora.isBefore(h.desde()) && hora.isBefore(h.hasta())) {
+            if (h.getDia() == cita.getDayOfWeek() && !hora.isBefore(h.getDesde()) && hora.isBefore(h.getHasta())) {
                 return true;
             }
         }
@@ -174,10 +174,10 @@ public class MedicoService {
         LocalDateTime ahora = LocalDateTime.now();
         List<FranjaLibre> lista = new ArrayList<>();
         for (MedicoDAO.FranjaDelDia f : franjas) {
-            for (LocalTime h = f.desde(); !h.plus(DURACION_CITA).isAfter(f.hasta()); h = h.plus(DURACION_CITA)) {
+            for (LocalTime h = f.getDesde(); !h.plus(DURACION_CITA).isAfter(f.getHasta()); h = h.plus(DURACION_CITA)) {
                 boolean yaPaso = LocalDateTime.of(fecha, h).isBefore(ahora);
-                if (!yaPaso && !ocupadas.contains(MedicoDAO.clave(f.idMedico(), h))) {
-                    lista.add(new FranjaLibre(f.idMedico(), f.medico(), fecha, h));
+                if (!yaPaso && !ocupadas.contains(MedicoDAO.clave(f.getIdMedico(), h))) {
+                    lista.add(new FranjaLibre(f.getIdMedico(), f.getMedico(), fecha, h));
                 }
                 if (h.plus(DURACION_CITA).isBefore(h)) {
                     break;                                     // la franja llega a medianoche: no dar la vuelta

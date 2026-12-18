@@ -220,7 +220,7 @@ public class ReportesPanel extends Pantalla {
             valores.put("hasta", hasta);
         }
         if (usa.contains("especialidad") && cboEspecialidad.getSelectedItem() instanceof ItemCatalogo esp) {
-            valores.put("idEspecialidad", esp.id());
+            valores.put("idEspecialidad", esp.getId());
         }
         if (usa.contains("anio")) {
             valores.put("anio", spnAnio.getValue());
@@ -235,13 +235,13 @@ public class ReportesPanel extends Pantalla {
 
     private void mostrar(TablaReporte r) {
         modelo.setRowCount(0);
-        modelo.setColumnIdentifiers(r.columnas().toArray());
-        r.filas().forEach(modelo::addRow);
-        int estado = r.columnas().indexOf("Estado");
+        modelo.setColumnIdentifiers(r.getColumnas().toArray());
+        r.getFilas().forEach(modelo::addRow);
+        int estado = r.getColumnas().indexOf("Estado");
         if (estado >= 0) {
             TablaHelper.columnaChip(tabla, estado);
         }
-        if (r.filas().isEmpty()) {                                    // HU-19 caso 3, HU-20 caso 2
+        if (r.getFilas().isEmpty()) {                                    // HU-19 caso 3, HU-20 caso 2
             aviso.info("No hay datos para esos filtros.");
         }
     }

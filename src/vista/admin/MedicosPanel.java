@@ -196,15 +196,15 @@ public class MedicosPanel extends Pantalla {
             lista = new ArrayList<>(ms);
             modeloLista.setRowCount(0);
             for (MedicoResumen m : lista) {
-                modeloLista.addRow(new Object[]{m.nombreCompleto(), m.registroMedico(), m.especialidades(),
-                        m.activo() ? "activo" : "inactivo"});
+                modeloLista.addRow(new Object[]{m.getNombreCompleto(), m.getRegistroMedico(), m.getEspecialidades(),
+                        m.isActivo() ? "activo" : "inactivo"});
             }
             panelEspecialidades.removeAll();
             checks.clear();
             for (ItemCatalogo e : esp) {
-                JCheckBox c = new JCheckBox(e.nombre());
+                JCheckBox c = new JCheckBox(e.getNombre());
                 c.setOpaque(false);
-                checks.put(e.id(), c);
+                checks.put(e.getId(), c);
                 panelEspecialidades.add(c);
             }
             llenarSupervisores();
@@ -217,7 +217,7 @@ public class MedicosPanel extends Pantalla {
         cboSupervisor.removeAllItems();
         cboSupervisor.addItem(SIN_SUPERVISOR);
         for (MedicoResumen m : lista) {
-            if (m.activo() && m.idPersona() != idActual) {
+            if (m.isActivo() && m.getIdPersona() != idActual) {
                 cboSupervisor.addItem(m);
             }
         }
@@ -229,28 +229,28 @@ public class MedicosPanel extends Pantalla {
             return;
         }
         MedicoResumen elegido = lista.get(fila);
-        SegundoPlano.ejecutar(this, () -> medicos.cargar(elegido.idPersona()), opcional -> opcional.ifPresent(m -> {
-            idActual = m.idPersona();
-            activoActual = elegido.activo();
-            lblTitulo.setText(elegido.nombreCompleto());
-            cboTipoDoc.setSelectedItem(m.tipoDocumento());
-            txtDocumento.setText(m.numDocumento());
-            txtNombres.setText(m.nombres());
-            txtApellidos.setText(m.apellidos());
-            txtRegistro.setText(m.registroMedico());
-            txtExperiencia.setText(String.valueOf(m.aniosExperiencia()));
-            checks.forEach((id, c) -> c.setSelected(m.idEspecialidades().contains(id)));
+        SegundoPlano.ejecutar(this, () -> medicos.cargar(elegido.getIdPersona()), opcional -> opcional.ifPresent(m -> {
+            idActual = m.getIdPersona();
+            activoActual = elegido.isActivo();
+            lblTitulo.setText(elegido.getNombreCompleto());
+            cboTipoDoc.setSelectedItem(m.getTipoDocumento());
+            txtDocumento.setText(m.getNumDocumento());
+            txtNombres.setText(m.getNombres());
+            txtApellidos.setText(m.getApellidos());
+            txtRegistro.setText(m.getRegistroMedico());
+            txtExperiencia.setText(String.valueOf(m.getAniosExperiencia()));
+            checks.forEach((id, c) -> c.setSelected(m.getIdEspecialidades().contains(id)));
             llenarSupervisores();
             cboSupervisor.setSelectedIndex(0);
             for (int i = 1; i < cboSupervisor.getItemCount(); i++) {
-                if (m.idSupervisor() != null && ((MedicoResumen) cboSupervisor.getItemAt(i)).idPersona() == m.idSupervisor()) {
+                if (m.getIdSupervisor() != null && ((MedicoResumen) cboSupervisor.getItemAt(i)).getIdPersona() == m.getIdSupervisor()) {
                     cboSupervisor.setSelectedIndex(i);
                 }
             }
             modeloHorario.setRowCount(0);
-            for (HorarioMedico h : m.horarios()) {
-                modeloHorario.addRow(new Object[]{HorarioMedico.nombreDia(h.dia()), Formato.hora(h.desde()),
-                        Formato.hora(h.hasta())});
+            for (HorarioMedico h : m.getHorarios()) {
+                modeloHorario.addRow(new Object[]{HorarioMedico.nombreDia(h.getDia()), Formato.hora(h.getDesde()),
+                        Formato.hora(h.getHasta())});
             }
             btnActivo.setText(activoActual ? "Desactivar" : "Activar");
             btnActivo.setVisible(true);
@@ -323,7 +323,7 @@ public class MedicosPanel extends Pantalla {
             return;
         }
         Object sup = cboSupervisor.getSelectedItem();
-        Integer idSupervisor = sup instanceof MedicoResumen m ? m.idPersona() : null;
+        Integer idSupervisor = sup instanceof MedicoResumen m ? m.getIdPersona() : null;
         MedicoNuevo medico = new MedicoNuevo(idActual, (String) cboTipoDoc.getSelectedItem(),
                 txtDocumento.getText().trim(), txtNombres.getText().trim(), txtApellidos.getText().trim(),
                 txtRegistro.getText().trim(), experiencia, especialidades, idSupervisor, horario);
@@ -339,7 +339,7 @@ public class MedicosPanel extends Pantalla {
             }
             btnGuardar.setEnabled(false);
             SegundoPlano.ejecutar(this, () -> medicos.guardar(medico), id -> {
-                aviso.exito("Médico guardado: " + medico.nombres() + " " + medico.apellidos() + ".");
+                aviso.exito("Médico guardado: " + medico.getNombres() + " " + medico.getApellidos() + ".");
                 cargar();
             }, () -> btnGuardar.setEnabled(true));
         });

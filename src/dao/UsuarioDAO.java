@@ -113,7 +113,7 @@ public class UsuarioDAO {
             ps.setInt(1, idPersona);
             ps.setString(2, nombreUsuario);
             ps.setString(3, hash);
-            ps.setString(4, rol.valorBD());                   // CORRECCIÓN ENTREGA 1 (obs. 4)
+            ps.setString(4, rol.getValorBD());                   // CORRECCIÓN ENTREGA 1 (obs. 4)
             ps.executeUpdate();
             try (ResultSet llaves = ps.getGeneratedKeys()) {
                 llaves.next();
