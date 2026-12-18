@@ -2,7 +2,7 @@
 
 Responsable: Juan Pablo Pillimue. Es la referencia de nombres para todo el equipo. Cualquier cambio se avisa en el grupo y se hace en el mismo Pull Request que cambia `01_ddl.sql`.
 
-> **Estado: propuesta completa para validar (18 dic 2026).** Las 23 tablas están descritas en palabras a partir del MER corregido de la Entrega 1 y de la sección 5 del plan maestro. Aquí no hay SQL: el `01_ddl.sql` lo escribe Juan Pablo a mano siguiendo estas fichas. Si al escribirlo cambia un nombre, se corrige aquí, en `src/config/EsquemaEsperado.java` y en el DAO que lo use. La **Prueba de conexión** compara la base real con esta lista y dice qué tabla o columna falta o sobra.
+> **Estado (18 dic 2026): implementado en `bd/01_ddl.sql`.** Las 23 tablas salen del MER corregido de la Entrega 1 y de la sección 5 del plan maestro. El DDL sigue estas fichas al pie de la letra (mismos nombres de tablas, columnas y restricciones) y cada tabla lleva un comentario con la regla del MER que la produce. Si cambia un nombre, se corrige aquí, en `01_ddl.sql`, en `src/config/EsquemaEsperado.java` y en el DAO que lo use. La **Prueba de conexión** compara la base real con esta lista (23 tablas y 5 vistas) y dice qué falta o sobra.
 
 ## Convenciones
 
@@ -19,7 +19,7 @@ El detalle completo (qué se corrigió, por qué y dónde) está en `docs/CORREC
 - **Observación 3 (tipos de paciente):** ya no existe la entidad ni la tabla `tipo_paciente`. PACIENTE es un supertipo con una especialización **disjunta y total** en AFILIADO, PARTICULAR y CONVENIO. `paciente.categoria` es el discriminador. AFILIADO tiene datos propios en `paciente_afiliado` y CONVENIO en `paciente_convenio`. PARTICULAR no tiene datos propios, así que no lleva tabla.
 - **Observación 4 (roles):** se eliminan las tablas `recepcionista` y `administrador` (y sus columnas `turno_laboral` y `cargo`). El rol pasa a ser la columna **`usuario.rol`**. EMPLEADO solo se especializa en MEDICO.
 - **Observación 5 (actividades operativas):** se eliminan del modelo las relaciones REGISTRA (recepcionista–cita), ASIGNA_TURNO y SOLICITA_TURNO, que eran acciones de personas. Por eso **`cita` ya no tiene `id_recepcionista`**. El turno conserva solo sus datos: el paciente, el médico que lo atiende y el tipo de consulta.
-- Con esto el esquema pasa de **25 a 23 tablas**. El encabezado de `bd/01_ddl.sql` todavía dice "25 tablas": lo corrige quien escribe el DDL.
+- Con esto el esquema pasa de **25 a 23 tablas** (el encabezado de `bd/01_ddl.sql` ya dice 23).
 
 ## Valores exactos de estados y categorías
 
@@ -396,9 +396,10 @@ Una por atención. Una deuda es una factura pendiente (HU-12).
 | Solo se cargan servicios a una atención abierta (sin hora de fin) | transacción de `AtencionService.agregarCargo` |
 | No se factura sin hora de fin ni dos veces | transacción de `FacturaService.generarFactura` |
 
-## Decisiones abiertas (para que Juan Pablo las confirme)
+## Decisiones (cómo quedaron en `01_ddl.sql`; Juan Pablo puede cambiarlas)
 
 1. **persona.fecha_nacimiento y persona.sexo aceptan nulos**, porque el formulario de médicos no los pide. Java los exige al registrar un paciente. La otra opción es agregarlos al formulario de médicos y dejarlos obligatorios.
-2. **empleado.salario acepta nulos** por la misma razón (ningún formulario lo pide). fecha_contratacion la pone Java con la fecha del día al crear un médico.
-3. **Choque de citas:** solo validación en Java (ya está hecha) o además el índice único parcial uq_cita_medico_activa.
-4. **num_factura:** Java lo arma con el número siguiente dentro de la transacción de facturar (F-0001, F-0002…). uq_factura_numero impide que se repita.
+2. **empleado.salario acepta nulos** por la misma razón (ningún formulario lo pide). fecha_contratacion la pone la consulta `SQL_EMPLEADO_INSERTAR` con la fecha del día.
+3. **Choque de citas:** se valida en Java (`CitaService.agendar`) **y** en la base con el índice único parcial `uq_cita_medico_activa` (id_medico, fecha, hora_programada) `WHERE estado IN ('programada', 'en curso')`. El índice cubre el caso de dos recepcionistas agendando la misma hora al mismo tiempo.
+4. **num_factura:** Java lo arma con el número siguiente (cantidad de facturas + 1) dentro de la transacción de facturar (F-0001, F-0002…). uq_factura_numero impide que se repita.
+5. **Vistas** (`04_vistas.sql`): v_medicos_especialidad, v_citas_detalle, v_atencion_detalle (trae paciente, médico, tipo y fecha de la cita o del turno), v_factura_total (calcula el total derivado) y v_deudas. Varias consultas de los DAO las usan.
