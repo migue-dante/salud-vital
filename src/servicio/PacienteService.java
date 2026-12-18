@@ -1,17 +1,21 @@
 package servicio;
 
+import config.ConexionBD;
 import dao.PacienteDAO;
+import dao.PersonaDAO;
+import modelo.DatosPersona;
 import modelo.PacienteNuevo;
 import modelo.PacienteResumen;
 import modelo.SubtipoPaciente;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
 
 /** Contrato 3: pacientes (HU-05). */
 public class PacienteService {
-    /** true mientras Kevin no entregue SQL_PACIENTE_BUSCAR. */
+    /** true mientras Kevin no entregue las consultas de pacientes (README, sección 4). */
     private static final boolean DATOS_DE_MENTIRA = true;
 
     private static final List<PacienteResumen> PRUEBA = List.of(
@@ -22,6 +26,7 @@ public class PacienteService {
             new PacienteResumen(5, "1144098765", "Andrés Felipe Torres Lozano", SubtipoPaciente.PARTICULAR));
 
     private final PacienteDAO pacienteDAO = new PacienteDAO();
+    private final PersonaDAO personaDAO = new PersonaDAO();
 
     /** Busca pacientes por documento o por nombre. */
     public List<PacienteResumen> buscar(String texto) throws SQLException {
@@ -36,7 +41,9 @@ public class PacienteService {
 
     /** El paciente con ese documento exacto, o vacío si no está registrado (HU-04 caso 3). */
     public Optional<PacienteResumen> buscarPorDocumento(String documento) throws SQLException {
-        // Real: una consulta por num_documento (Kevin). Con datos de mentira se busca en la lista.
+        if (!DATOS_DE_MENTIRA) {
+            return pacienteDAO.porDocumento(documento.trim());
+        }
         return PRUEBA.stream().filter(p -> p.documento().equals(documento.trim())).findFirst();
     }
 
@@ -46,9 +53,39 @@ public class PacienteService {
         if (DATOS_DE_MENTIRA && PRUEBA.stream().anyMatch(x -> x.documento().equals(p.numDocumento()))) {
             throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.numDocumento() + ".");
         }
-        // TODO real (fase 2): transacción con setAutoCommit(false), como FacturaService (plan, sección 9.5).
-        // Si el documento es de un empleado, se reutiliza su persona y solo se crea el paciente (HU-05 caso 4).
-        return 6;
+        if (DATOS_DE_MENTIRA) {
+            return 6;
+        }
+        try (Connection con = ConexionBD.getConnection()) {
+            con.setAutoCommit(false);                          // BEGIN: persona + teléfonos + paciente + subtipo
+            try {
+                Optional<Integer> existente = personaDAO.idPorDocumento(con, p.numDocumento());
+                int id;
+                if (existente.isPresent()) {
+                    // HU-05 caso 4: la persona ya existe (por ejemplo, un empleado). Se reutiliza y solo
+                    // se crea el paciente, porque PERSONA → PACIENTE / EMPLEADO es una especialización solapada.
+                    id = existente.get();
+                    if (pacienteDAO.existe(con, id)) {
+                        throw new IllegalArgumentException("Ya existe un paciente con el documento " + p.numDocumento() + ".");
+                    }
+                } else {
+                    id = personaDAO.insertar(con, DatosPersona.de(p));
+                    personaDAO.insertarTelefonos(con, id, p.telefonos());
+                }
+                pacienteDAO.insertar(con, id, p.categoria(), p.idCodeudor());
+                switch (p.categoria()) {                       // CORRECCIÓN ENTREGA 1 (obs. 3): la subtabla del subtipo
+                    case AFILIADO -> pacienteDAO.insertarAfiliado(con, id, p.idAseguradora(), p.numAfiliacion().trim(),
+                            p.fechaAfiliacion());
+                    case CONVENIO -> pacienteDAO.insertarConvenio(con, id, p.idConvenio());
+                    case PARTICULAR -> { }                     // no tiene datos propios: basta paciente.categoria
+                }
+                con.commit();                                  // COMMIT
+                return id;
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();                                // ROLLBACK: no queda una persona sin paciente
+                throw e;
+            }
+        }
     }
 
     /**

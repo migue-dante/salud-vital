@@ -14,7 +14,7 @@ import java.util.Optional;
 
 /** Contrato 3: login y administración de usuarios (HU-01, HU-17). */
 public class UsuarioService {
-    /** true mientras Kevin no entregue SQL_USUARIO_LOGIN. Usuarios de prueba: recepcion, admin, director; clave 1234. */
+    /** true mientras Kevin no entregue las consultas de usuarios. Usuarios de prueba: recepcion, admin, director; clave 1234. */
     private static final boolean DATOS_DE_MENTIRA = true;
 
     private final UsuarioDAO usuarioDAO = new UsuarioDAO();
@@ -36,7 +36,9 @@ public class UsuarioService {
     }
 
     public List<UsuarioResumen> listar() throws SQLException {
-        // DATOS DE MENTIRA: se reemplaza por una consulta de Kevin.
+        if (!DATOS_DE_MENTIRA) {
+            return usuarioDAO.listar();
+        }
         return List.of(
                 new UsuarioResumen(1, "recepcion", "Marta Lucía Gómez Arango", Rol.RECEPCIONISTA, true),
                 new UsuarioResumen(2, "admin", "Julián Andrés Castaño Ruiz", Rol.ADMINISTRADOR, true),
@@ -51,6 +53,9 @@ public class UsuarioService {
      * se elige al crear el usuario.
      */
     public List<EmpleadoSinUsuario> empleadosSinUsuario() throws SQLException {
+        if (!DATOS_DE_MENTIRA) {
+            return usuarioDAO.empleadosSinUsuario();
+        }
         return List.of(                        // DATOS DE MENTIRA
                 new EmpleadoSinUsuario(110, "Natalia Ospina Restrepo", "CC 1116254789"),
                 new EmpleadoSinUsuario(111, "Felipe Arango Díaz", "CC 94387112"));
@@ -65,13 +70,18 @@ public class UsuarioService {
         if (DATOS_DE_MENTIRA && listar().stream().anyMatch(x -> x.nombreUsuario().equalsIgnoreCase(u.nombreUsuario()))) {
             throw new IllegalArgumentException("Ese nombre de usuario ya está en uso.");   // HU-17 caso 2
         }
-        // TODO real: hash con PasswordUtil.hash(u.clave()) y SQL_USUARIO_INSERTAR de Kevin.
-        //            CORRECCIÓN ENTREGA 1 (obs. 4): el INSERT debe guardar u.rol().valorBD() en usuario.rol.
-        return 99;
+        if (DATOS_DE_MENTIRA) {
+            return 99;
+        }
+        // La clave se convierte en hash aquí y nunca llega a la base. uq_usuario_nombre rechaza un nombre
+        // repetido (HU-17 caso 2) y util.MensajesBD lo traduce. CORRECCIÓN ENTREGA 1 (obs. 4): se guarda el rol.
+        return usuarioDAO.insertar(u.idPersona(), u.nombreUsuario().trim(), PasswordUtil.hash(u.clave()), u.rol());
     }
 
     public void cambiarActivo(int idUsuario, boolean activo) throws SQLException {
-        // TODO real: SQL_USUARIO_DESACTIVAR de Kevin (y su par para activar).
+        if (!DATOS_DE_MENTIRA) {
+            usuarioDAO.cambiarActivo(idUsuario, activo);
+        }
     }
 
     private Optional<UsuarioLogin> loginDePrueba(String usuario, char[] clave) {

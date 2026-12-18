@@ -8,10 +8,16 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/** Acceso a persona y paciente. El SQL lo entrega Kevin (catálogo de consultas). */
+/**
+ * Acceso a paciente y sus subtipos (paciente_afiliado, paciente_convenio). El SQL lo entrega Kevin.
+ * Los métodos que reciben un Connection son pasos de la transacción de PacienteService.registrar.
+ */
 public class PacienteDAO {
 
     // Ficha -> ID: SQL_PACIENTE_BUSCAR | Parámetros: 1) texto (String, se busca con LIKE)
@@ -23,10 +29,41 @@ public class PacienteDAO {
             /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
             """;
 
+    // Ficha -> ID: SQL_PACIENTE_POR_DOCUMENTO | Parámetros: 1) número de documento exacto (String)
+    //          Devuelve: id_persona, num_documento, nombre_completo, categoria (ninguna fila si no es paciente)
+    private static final String SQL_PACIENTE_POR_DOCUMENTO = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_PACIENTE_EXISTE | Parámetros: 1) id_persona (int)
+    //          Devuelve: cantidad (1 si esa persona ya es paciente, 0 si no)
+    private static final String SQL_PACIENTE_EXISTE = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_PACIENTE_INSERTAR | Parámetros: 1) id_persona (int) 2) categoria ('afiliado',
+    //          'particular' o 'convenio') 3) id del codeudor (int o null)
+    //          Hace: crea el paciente con la fecha de hoy como fecha_registro.
+    private static final String SQL_PACIENTE_INSERTAR = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_PACIENTE_INSERTAR_AFILIADO | Parámetros: 1) id_persona (int) 2) id_aseguradora (int)
+    //          3) num_afiliacion (String) 4) fecha_afiliacion (LocalDate). Subtipo AFILIADO (corrección 3).
+    private static final String SQL_PACIENTE_INSERTAR_AFILIADO = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
+    // Ficha -> ID: SQL_PACIENTE_INSERTAR_CONVENIO | Parámetros: 1) id_persona (int) 2) id_convenio (int)
+    //          Subtipo CONVENIO (corrección 3).
+    private static final String SQL_PACIENTE_INSERTAR_CONVENIO = """
+            /* SQL DEL EQUIPO: pegar aquí la consulta de Kevin tal cual está en bd/03_consultas.sql */
+            """;
+
     public List<PacienteResumen> buscar(String texto) throws SQLException {
         List<PacienteResumen> lista = new ArrayList<>();
         try (Connection con = ConexionBD.getConnection();
-             PreparedStatement ps = con.prepareStatement(SQL_PACIENTE_BUSCAR)) {
+             PreparedStatement ps = Sql.preparar(con, SQL_PACIENTE_BUSCAR)) {
             ps.setString(1, "%" + texto + "%");   // el % lo agrega Java, no la consulta
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -35,6 +72,56 @@ public class PacienteDAO {
             }
         }
         return lista;
+    }
+
+    public Optional<PacienteResumen> porDocumento(String documento) throws SQLException {
+        try (Connection con = ConexionBD.getConnection();
+             PreparedStatement ps = Sql.preparar(con, SQL_PACIENTE_POR_DOCUMENTO)) {
+            ps.setString(1, documento);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapear(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    /** true si esa persona ya está registrada como paciente. Va dentro de la transacción. */
+    public boolean existe(Connection con, int idPersona) throws SQLException {
+        try (PreparedStatement ps = Sql.preparar(con, SQL_PACIENTE_EXISTE)) {
+            ps.setInt(1, idPersona);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt("cantidad") > 0;
+            }
+        }
+    }
+
+    public void insertar(Connection con, int idPersona, SubtipoPaciente categoria, Integer idCodeudor)
+            throws SQLException {
+        try (PreparedStatement ps = Sql.preparar(con, SQL_PACIENTE_INSERTAR)) {
+            ps.setInt(1, idPersona);
+            ps.setString(2, categoria.valorBD());              // CORRECCIÓN ENTREGA 1 (obs. 3)
+            ps.setObject(3, idCodeudor, Types.INTEGER);        // null = sin codeudor
+            ps.executeUpdate();
+        }
+    }
+
+    public void insertarAfiliado(Connection con, int idPersona, int idAseguradora, String numAfiliacion,
+                                 LocalDate fechaAfiliacion) throws SQLException {
+        try (PreparedStatement ps = Sql.preparar(con, SQL_PACIENTE_INSERTAR_AFILIADO)) {
+            ps.setInt(1, idPersona);
+            ps.setInt(2, idAseguradora);
+            ps.setString(3, numAfiliacion);
+            ps.setObject(4, fechaAfiliacion);
+            ps.executeUpdate();
+        }
+    }
+
+    public void insertarConvenio(Connection con, int idPersona, int idConvenio) throws SQLException {
+        try (PreparedStatement ps = Sql.preparar(con, SQL_PACIENTE_INSERTAR_CONVENIO)) {
+            ps.setInt(1, idPersona);
+            ps.setInt(2, idConvenio);
+            ps.executeUpdate();
+        }
     }
 
     private PacienteResumen mapear(ResultSet rs) throws SQLException {
