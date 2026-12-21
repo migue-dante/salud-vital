@@ -136,13 +136,13 @@ public class TurnosPanel extends Pantalla {
     }
 
     /** Muestra el médico libre ahora, o lo esconde si es null (HU-09 casos 1 y 2). */
-    public void mostrarMedicoLibre(String medico, String libreHasta) {
+    public void mostrarMedicoLibre(String medico, String horaConsulta) {
         boolean hay = medico != null;
         panelMedico.setVisible(hay);
         btnAsignar.setEnabled(hay);
         if (hay) {
             lblMedico.setText(medico);
-            lblLibre.setText("Libre hasta las " + libreHasta);
+            lblLibre.setText("Libre a las " + horaConsulta);
         }
         revalidate();
     }

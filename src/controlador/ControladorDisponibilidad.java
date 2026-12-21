@@ -101,7 +101,8 @@ public class ControladorDisponibilidad implements ControladorPantalla, ActionLis
             return;
         }
         List<List<FranjaLibre>> porMedico = agruparPorMedico(franjas);
-        vista.limpiarResultados(porMedico.size() + " médicos con espacio · " + Formato.fecha(fecha));
+        String cuantos = porMedico.size() == 1 ? "1 médico" : porMedico.size() + " médicos";
+        vista.limpiarResultados(cuantos + " con espacio · " + Formato.fecha(fecha));
         for (List<FranjaLibre> delMedico : porMedico) {
             List<String> horas = new ArrayList<>();
             for (FranjaLibre f : delMedico) {

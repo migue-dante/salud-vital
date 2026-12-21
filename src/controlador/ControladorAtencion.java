@@ -27,7 +27,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Controlador de atención y caja (HU-10 a HU-12): servicios, fin de la atención, cobro y deudas. */
+/** Controlador de atención y caja (HU-10 a HU-12 y HU-25): servicios, fin de la atención, cobro y deudas. */
 public class ControladorAtencion implements ControladorPantalla, ActionListener {
     private final AtencionPanel vista;
     private final AtencionService modelo;
@@ -207,7 +207,7 @@ public class ControladorAtencion implements ControladorPantalla, ActionListener 
             return;
         }
         cargarCargosYCosto(a);
-        vista.getAvisoServicios().exito(servicio.getNombre() + " cargado a la cuenta de " + a.getPaciente() + ".");
+        vista.getAvisoServicios().exito("Se cargó " + servicio.getNombre() + " a la cuenta de " + a.getPaciente() + ".");
     }
 
     private void registrarFin() {
@@ -244,7 +244,7 @@ public class ControladorAtencion implements ControladorPantalla, ActionListener 
         }
         facturadas.add(a.getIdAtencion());
         if (pagaAhora) {
-            exitoPendiente = "Factura pagada en " + metodo + " por " + Formato.pesos(totalAPagar) + ".";
+            exitoPendiente = "Factura pagada: " + Formato.pesos(totalAPagar) + " (" + metodo + ").";
         } else {
             exitoPendiente = "Factura pendiente por " + Formato.pesos(totalAPagar) + ": queda como deuda de "
                     + a.getPaciente() + ".";

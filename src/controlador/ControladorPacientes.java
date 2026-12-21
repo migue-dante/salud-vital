@@ -107,7 +107,7 @@ public class ControladorPacientes implements ControladorPantalla, ActionListener
         if (encontrados.isEmpty()) {
             vista.setResultado("No se encontraron pacientes.");
         } else {
-            vista.setResultado(encontrados.size() + " pacientes encontrados.");
+            vista.setResultado(encontrados.size() == 1 ? "1 paciente encontrado." : encontrados.size() + " pacientes encontrados.");
         }
     }
 

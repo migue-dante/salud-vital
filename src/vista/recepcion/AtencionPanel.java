@@ -33,7 +33,7 @@ import java.awt.GridLayout;
 import java.util.List;
 
 /**
- * Vista de atención y caja (HU-10 a HU-12): cargar servicios, cerrar la atención, cobrar o dejar la deuda.
+ * Vista de atención y caja (HU-10 a HU-12 y HU-25): cargar servicios, cerrar la atención, cobrar o dejar la deuda.
  * Los eventos y la lógica están en controlador.ControladorAtencion.
  */
 public class AtencionPanel extends Pantalla {
@@ -74,7 +74,7 @@ public class AtencionPanel extends Pantalla {
     private final JComboBox<String> cboMetodoDeuda = new JComboBox<>(new String[]{"efectivo", "tarjeta", "transferencia"});
 
     public AtencionPanel() {
-        super("Atención y caja", "Cargue los servicios de la atención, registre la hora de fin y cobre (HU-10 a HU-12).");
+        super("Atención y caja", "Cargue los servicios de la atención, registre la hora de fin y cobre (HU-10 a HU-12 y HU-25).");
         JPanel cuerpo = new JPanel(new BorderLayout(0, 18));
         cuerpo.setOpaque(false);
         cuerpo.add(armarEncabezado(), BorderLayout.NORTH);
