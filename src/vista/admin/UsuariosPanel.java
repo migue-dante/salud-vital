@@ -94,7 +94,7 @@ public class UsuariosPanel extends Pantalla {
         form.add(Estilos.rejilla(2,
                 Estilos.campo("Contraseña", txtClave),
                 Estilos.campo("Confirmar contraseña", txtConfirmar)));
-        form.add(Estilos.ayuda("La contraseña se guarda cifrada y nunca se muestra. El nombre de usuario no se puede repetir."));
+        form.add(Estilos.ayuda("De la contraseña solo se guarda su hash y nunca se muestra. El nombre de usuario no se puede repetir."));
         form.add(Box.createVerticalStrut(12));
         form.add(aviso);
         form.add(Box.createVerticalStrut(12));

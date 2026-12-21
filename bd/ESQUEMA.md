@@ -18,7 +18,7 @@ El detalle completo (qué se corrigió, por qué y dónde) está en `docs/CORREC
 
 - **Observación 3 (tipos de paciente):** ya no existe la entidad ni la tabla `tipo_paciente`. PACIENTE es un supertipo con una especialización **disjunta y total** en AFILIADO, PARTICULAR y CONVENIO. `paciente.categoria` es el discriminador. AFILIADO tiene datos propios en `paciente_afiliado` y CONVENIO en `paciente_convenio`. PARTICULAR no tiene datos propios, así que no lleva tabla.
 - **Observación 4 (roles):** se eliminan las tablas `recepcionista` y `administrador` (y sus columnas `turno_laboral` y `cargo`). El rol pasa a ser la columna **`usuario.rol`**. EMPLEADO solo se especializa en MEDICO.
-- **Observación 5 (actividades operativas):** se eliminan del modelo las relaciones REGISTRA (recepcionista–cita), ASIGNA_TURNO y SOLICITA_TURNO, que eran acciones de personas. Por eso **`cita` ya no tiene `id_recepcionista`**. El turno conserva solo sus datos: el paciente, el médico que lo atiende y el tipo de consulta.
+- **Observación 5 (actividades operativas):** se elimina del modelo la relación REGISTRA (recepcionista–cita), que era una acción de una persona. Por eso **`cita` ya no tiene `id_recepcionista`**. SOLICITA_TURNO y ASIGNA_TURNO se renombran a TIENE_TURNO y TURNO_CON: el turno conserva solo sus datos (el paciente, el médico que lo atiende y el tipo de consulta).
 - Con esto el esquema pasa de **25 a 23 tablas** (el encabezado de `bd/01_ddl.sql` ya dice 23).
 
 ## Valores exactos de estados y categorías

@@ -6,9 +6,9 @@ package modelo;
  * CORRECCIÓN ENTREGA 1 (observación 5): "Está representando como relaciones algunas actividades
  * operativas que no son funciones del sistema. Por ejemplo: asigna turno".
  * Antes el MER tenía las relaciones ASIGNA_TURNO y SOLICITA_TURNO, que describen acciones de
- * personas. Ahora el turno solo guarda los datos que lo definen: el paciente al que pertenece
- * (TURNO "es_de" PACIENTE), el médico que lo atiende (TURNO "atendido_por" MEDICO) y el tipo de
- * consulta (TURNO "es_de_tipo" TIPO_CONSULTA). No se guarda quién lo asignó.
+ * personas. Ahora el turno solo guarda los datos que lo definen: el paciente (TIENE_TURNO), el
+ * médico que lo atiende (TURNO_CON) y el tipo de consulta (TURNO_ES_DE_TIPO). No se guarda quién
+ * lo asignó.
  */
 public class TurnoNuevo {
     private final int idPaciente;
