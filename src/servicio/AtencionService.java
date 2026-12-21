@@ -89,6 +89,11 @@ public class AtencionService {
 
     /** Cierra la atención. La hora de fin no puede ser anterior a la de inicio (HU-25 caso 2). */
     public void registrarFin(int idAtencion, LocalTime inicio, LocalTime fin) throws SQLException {
+        // La base guarda el inicio con segundos y la pantalla escribe la hora como HH:mm: si terminó en el mismo
+        // minuto en que empezó (17:45 frente a 17:45:32), el fin es la misma hora de inicio.
+        if (fin.getHour() == inicio.getHour() && fin.getMinute() == inicio.getMinute()) {
+            fin = inicio;
+        }
         if (fin.isBefore(inicio)) {
             throw new IllegalArgumentException("La hora de fin no puede ser anterior a la hora de inicio ("
                     + util.Formato.hora(inicio) + ").");
