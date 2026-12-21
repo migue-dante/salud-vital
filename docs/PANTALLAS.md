@@ -6,7 +6,7 @@ Guía corta para quien toque `src/vista` o `src/controlador`. Las 13 pantallas s
 - Historias de usuario corregidas, por perfil: https://claude.ai/artifact/Wv4JhtV69LkenoyfKMqsNG
 - Capturas de cómo se ven hoy en Java: carpeta [`docs/capturas`](capturas)
 
-Todas las pantallas funcionan ya con **datos de mentira** (los servicios devuelven datos fijos). Cuando llegue el SQL del equipo se cambia solo el interior de cada método del servicio; las vistas y los controladores no se tocan.
+Todas las pantallas leen y guardan en **PostgreSQL**: el controlador llama al servicio, el servicio al DAO y el DAO corre la consulta de `bd/03_consultas.sql` con el mismo ID. Las vistas y los controladores no tienen SQL.
 
 Cada pantalla está en **MVC, como en el curso de Eventos**:
 
@@ -26,7 +26,7 @@ Sin programación funcional ni concurrente: nada de lambdas, `::`, streams, `Opt
 | Recepción | Costos | `recepcion/CostosPanel` | `ControladorCostos` | HU-03, HU-04 | `ConvenioService.listar`, `descuentos`; `CostoService.calcular` |
 | Recepción | Citas | `recepcion/CitasPanel` | `ControladorCitas` | HU-06, HU-07, HU-08 | `CitaService.agendar`, `cancelar`, `registrarLlegada`, `marcarNoAsistio`, `citasDelDia`, `deudaPendiente` |
 | Recepción | Turnos | `recepcion/TurnosPanel` | `ControladorTurnos` | HU-09 | `TurnoService.medicoLibreAhora`, `asignar`, `delDia`, `iniciarAtencion`, `cancelar` |
-| Recepción | Atención y caja | `recepcion/AtencionPanel` | `ControladorAtencion` | HU-10, HU-11, HU-12 | `AtencionService.cargos`, `agregarCargo`, `registrarFin`; `FacturaService.generarFactura`, `pendientes`, `registrarPago` |
+| Recepción | Atención y caja | `recepcion/AtencionPanel` | `ControladorAtencion` | HU-10, HU-11, HU-12, HU-25 | `AtencionService.cargos`, `agregarCargo`, `registrarFin`; `FacturaService.generarFactura`, `pendientes`, `registrarPago` |
 | Administración | Médicos | `admin/MedicosPanel` | `ControladorMedicos` | HU-16 | `MedicoService.listar`, `cargar`, `guardar`, `citasAfectadas`, `cambiarActivo` |
 | Administración | Catálogos | `admin/CatalogosPanel` | `ControladorCatalogos` | HU-15 | `CatalogoService.listar`, `guardar`, `cambiarActivo` |
 | Administración | Tarifas | `admin/TarifasPanel` | `ControladorTarifas` | HU-13 | `CatalogoService.actualizarCosto` |
@@ -81,6 +81,8 @@ private void agendar() {
 - Si lanza `SQLException`, `MensajesBD` lo traduce (llave repetida, FK, CHECK...).
 - Los botones que se crean mientras el programa corre (las horas libres) los devuelve la vista en una lista; el controlador se registra en cada uno y con `indexOf(e.getSource())` sabe cuál fue.
 
-## 4. Probar sin base de datos
+## 4. Datos para probar
 
 Usuarios de prueba: `recepcion`, `admin` o `director`, clave `1234`. Documentos de pacientes de prueba: `1112223334`, `94512870` (convenio, con deuda), `1006543210`, `29876123`, `1144098765`.
+
+Para revisar pantallas en un PC sin PostgreSQL, cambiar `DATOS_DE_MENTIRA` a `true` en `src/config/ModoDatos.java` y dejarlo otra vez en `false` antes de subir cambios.

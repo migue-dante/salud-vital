@@ -221,7 +221,7 @@ public class ControladorAtencion implements ControladorPantalla, ActionListener 
             return;
         }
         try {
-            modelo.registrarFin(a.getIdAtencion(), a.getHoraInicio(), fin);   // HU-11 caso 5 se valida allí
+            modelo.registrarFin(a.getIdAtencion(), a.getHoraInicio(), fin);   // HU-25 caso 2 se valida allí
         } catch (SQLException | IllegalArgumentException ex) {
             MensajeError.mostrar(vista, ex);
             return;

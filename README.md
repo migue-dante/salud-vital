@@ -1,5 +1,3 @@
-# SALUD-VITAL-BD-
-Sistema de BD para Centro Médico Con interfaz
 # Salud Vital · Proyecto final de Bases de Datos
 
 Aplicación de escritorio para el Centro Médico Salud Vital: Java Swing + JDBC + PostgreSQL 15 o superior, sin ORM.
@@ -12,8 +10,6 @@ Universidad del Valle, sede Tuluá · Grupo 2 (grupo 50).
 | Juan Pablo Pillimue | Modelo y base de datos | `bd/01_ddl.sql`, `bd/ESQUEMA.md`, `docs` |
 | Kevin López | Consultas SQL, datos de prueba y video | `bd/02_datos_prueba.sql`, `bd/03_consultas.sql`, `bd/04_vistas.sql`, `bd/CATALOGO.md` |
 
-La guía completa (quién hace qué y cuándo) está en el documento "Salud Vital – Guía de arranque por integrante".
-
 ## 1. Requisitos (todos la misma versión)
 
 - JDK 21 o superior.
@@ -24,14 +20,16 @@ La guía completa (quién hace qué y cuándo) está en el documento "Salud Vita
 ## 2. Instalación
 
 1. Clonar el repositorio y abrir la carpeta `salud-vital` en VS Code.
-2. Descargar el driver de PostgreSQL en `lib/` (instrucciones en `lib/LEEME.txt`).
+2. El driver de PostgreSQL ya viene en `lib/` (`postgresql-42.7.15.jar`): no hay que descargar nada.
 3. En pgAdmin, crear la base `salud_vital` y correr en el Query Tool, en este orden: `bd/01_ddl.sql` (tablas), `bd/04_vistas.sql` (vistas) y `bd/02_datos_prueba.sql` (datos). Se pueden volver a correr cuando se quiera: el 01 borra todo primero. Las fechas de los datos son relativas al día en que se corren, así que antes del video o de la sustentación conviene correr los tres otra vez.
 4. Copiar `.vscode/launch.json.ejemplo` como `.vscode/launch.json` y poner la contraseña de su PostgreSQL. Ese archivo **no** se sube al repositorio (está en `.gitignore`).
    - Otra opción, que sirve igual en VS Code y en la terminal: copiar `bd.properties.ejemplo` como `bd.properties` (en la carpeta del proyecto) y poner ahí la contraseña. Tampoco se sube. Si existen las variables de entorno, mandan ellas.
 5. En la pestaña *Run and Debug* de VS Code, ejecutar **Prueba de conexión**. Debe decir `Conexión exitosa a PostgreSQL`. Después compara la base con `bd/ESQUEMA.md` y dice, tabla por tabla, si está `ok`, si falta o qué columnas faltan o sobran, y si están las 5 vistas (lo hace con los metadatos de JDBC, sin SQL). Debe terminar en `23 de 23 tablas` y `5 de 5 vistas`.
 6. Ejecutar **Salud Vital**.
 
-Usuarios de `bd/02_datos_prueba.sql` (la clave de todos es `1234`; con datos de mentira también sirven):
+La base no se sube al repositorio: lo que se sube son los scripts. Cada PC los corre una vez y queda con las mismas tablas y los mismos datos. Lo que se guarde después desde la aplicación queda solo en el PostgreSQL de ese PC.
+
+Usuarios de `bd/02_datos_prueba.sql` (la clave de todos es `1234`):
 
 | Usuario | Perfil |
 | --- | --- |
@@ -40,40 +38,62 @@ Usuarios de `bd/02_datos_prueba.sql` (la clave de todos es `1234`; con datos de 
 | `director` | Dirección |
 | `olenis` | Recepcionista desactivado: no puede entrar (HU-01) |
 
-### Alternativa: compilar y ejecutar desde la terminal (Linux)
+### Compilar y ejecutar desde la terminal
 
-Compilar:
+Primero se crea la base con los tres scripts (paso 3) y se copia `bd.properties.ejemplo` como `bd.properties` con la contraseña de su PostgreSQL (paso 4). Los comandos se corren dentro de la carpeta `salud-vital`.
+
+**Windows (PowerShell)**
+
+```powershell
+Copy-Item bd.properties.ejemplo bd.properties
+```
+
+```powershell
+notepad bd.properties
+```
+
+```powershell
+javac -encoding UTF-8 -d bin (Get-ChildItem -Path src -Recurse -Filter *.java).FullName
+```
+
+```powershell
+java -cp "bin;lib/*" app.PruebaConexion
+```
+
+```powershell
+java -cp "bin;lib/*" app.Main
+```
+
+**Linux**
+
+```bash
+cp bd.properties.ejemplo bd.properties
+```
+
+```bash
+nano bd.properties
+```
 
 ```bash
 javac -encoding UTF-8 -d bin $(find src -name "*.java")
 ```
 
-Definir las variables (cambiar la clave):
-
 ```bash
-export SALUD_DB_URL=jdbc:postgresql://localhost:5432/salud_vital
+java -cp "bin:lib/*" app.PruebaConexion
 ```
-
-```bash
-export SALUD_DB_USER=postgres
-```
-
-```bash
-export SALUD_DB_PASSWORD=su_clave
-```
-
-Ejecutar:
 
 ```bash
 java -cp "bin:lib/*" app.Main
 ```
+
+La única diferencia al ejecutar es el separador del classpath: `;` en Windows y `:` en Linux.
 
 ## 3. Estructura
 
 ```text
 salud-vital/
 ├── bd/            01_ddl.sql (23 tablas), 04_vistas.sql, 02_datos_prueba.sql, 03_consultas.sql (las 90 consultas comentadas) + ESQUEMA.md (contrato 1) + CATALOGO.md (contrato 2)
-├── docs/          MER, mockups, PDF, manual; PANTALLAS.md, capturas y CORRECCIONES_ENTREGA1.md (nota de cambios)
+├── docs/          PANTALLAS.md (historia → pantalla → clase), capturas y CORRECCIONES_ENTREGA1.md (nota de cambios)
 ├── lib/           driver pgJDBC
 └── src/
     ├── app/       Main y PruebaConexion

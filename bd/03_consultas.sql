@@ -411,7 +411,7 @@ INSERT INTO cargo (id_atencion, id_servicio, fecha_hora, cantidad, precio_aplica
 VALUES (?, ?, LOCALTIMESTAMP(0), ?, ?);
 
 -- ID: SQL_ATENCION_REGISTRAR_FIN
--- Va en: AtencionDAO.registrarFin (HU-11)
+-- Va en: AtencionDAO.registrarFin (HU-25)
 -- Parámetros: 1) hora de fin (LocalTime) 2) id de la atención (int)
 -- Devuelve: filas afectadas (0 si ya tiene factura)
 -- Cómo funciona: dentro del NOT EXISTS, "atencion.id_atencion" es la fila

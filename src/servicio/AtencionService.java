@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Contrato 3: atención, servicios cargados y hora de fin (HU-10, HU-11). */
+/** Contrato 3: atención, servicios cargados y hora de fin (HU-10, HU-25). */
 public class AtencionService {
 
     private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
@@ -87,7 +87,7 @@ public class AtencionService {
         }
     }
 
-    /** Cierra la atención. La hora de fin no puede ser anterior a la de inicio (HU-11 caso 5). */
+    /** Cierra la atención. La hora de fin no puede ser anterior a la de inicio (HU-25 caso 2). */
     public void registrarFin(int idAtencion, LocalTime inicio, LocalTime fin) throws SQLException {
         if (fin.isBefore(inicio)) {
             throw new IllegalArgumentException("La hora de fin no puede ser anterior a la hora de inicio ("

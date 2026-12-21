@@ -346,7 +346,7 @@ La consulta que de verdad ocurre. Viene de una cita o de un turno, nunca de los 
 | id_cita | INTEGER | Sí | fk_atencion_cita → cita(id_cita); uq_atencion_cita (PROVIENE_DE_CITA 1:1) |
 | id_turno | INTEGER | Sí | fk_atencion_turno → turno(id_turno); uq_atencion_turno (PROVIENE_DE_TURNO 1:1) |
 | hora_inicio | TIME | No | |
-| hora_fin | TIME | Sí | ck_atencion_horas: si tiene valor, es igual o posterior a hora_inicio (HU-11 caso 5) |
+| hora_fin | TIME | Sí | ck_atencion_horas: si tiene valor, es igual o posterior a hora_inicio (HU-25 caso 2) |
 | observaciones | VARCHAR(300) | Sí | |
 
 - ck_atencion_origen: exactamente una de las dos columnas id_cita e id_turno tiene valor.
