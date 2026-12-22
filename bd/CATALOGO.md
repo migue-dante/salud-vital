@@ -4,7 +4,7 @@ Responsable: Kevin López. Cada fila es una consulta que la aplicación necesita
 
 Estado: `pendiente` · `probada` (en pgAdmin) · `entregada` (ya está en el DAO).
 
-> **18 dic 2026:** las 90 consultas están `entregadas` y probadas desde la aplicación contra PostgreSQL 16 con `01_ddl.sql` + `04_vistas.sql` + `02_datos_prueba.sql`. En `03_consultas.sql` cada una tiene su explicación ("Cómo funciona") para la sustentación.
+> **21 dic 2026:** las 98 consultas están `entregadas` y probadas desde la aplicación contra PostgreSQL 16 con `01_ddl.sql` + `04_vistas.sql` + `02_datos_prueba.sql`. En `03_consultas.sql` cada una tiene su explicación ("Cómo funciona") para la sustentación.
 
 Cómo se usa:
 
@@ -28,6 +28,14 @@ Cómo se usa:
 | SQL_PACIENTE_INSERTAR | PacienteDAO.insertar | Crea el paciente con la fecha de hoy como fecha_registro | 1) id_persona 2) categoria ('afiliado', 'particular' o 'convenio') 3) id del codeudor (int o null) | Filas afectadas: 1 | HU-05 | entregada |
 | SQL_PACIENTE_INSERTAR_AFILIADO | PacienteDAO.insertarAfiliado | Subtipo AFILIADO (corrección 3) | 1) id_persona 2) id_aseguradora 3) num_afiliacion (String) 4) fecha_afiliacion (LocalDate) | Filas afectadas: 1 | HU-05 caso 1 | entregada |
 | SQL_PACIENTE_INSERTAR_CONVENIO | PacienteDAO.insertarConvenio | Subtipo CONVENIO (corrección 3) | 1) id_persona 2) id_convenio | Filas afectadas: 1 | HU-05 caso 2 | entregada |
+| SQL_PACIENTE_CARGAR | PacienteDAO.cargar | Todos los datos de un paciente para abrirlo en el formulario. Con LEFT JOIN, las columnas de la subtabla que no le toca llegan en null | 1) id_persona (int) | tipo_documento, num_documento, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido, fecha_nacimiento, sexo, email, calle, barrio, ciudad, categoria, id_codeudor, id_aseguradora, num_afiliacion, fecha_afiliacion, id_convenio | HU-05 caso 6 | entregada |
+| SQL_PACIENTE_POR_ID | PacienteDAO.porId | El paciente con ese id (para mostrar el codeudor) | 1) id_persona (int) | id_persona, num_documento, nombre_completo, categoria | HU-05 caso 6 | entregada |
+| SQL_PERSONA_TELEFONOS | PersonaDAO.telefonos | Los teléfonos de una persona | 1) id_persona (int) | telefono (una fila por cada uno) | HU-05 caso 6 | entregada |
+| SQL_PERSONA_ACTUALIZAR | PersonaDAO.actualizar | Corrige los datos de la persona | 1 a 12) los mismos de SQL_PERSONA_INSERTAR 13) id_persona (int) | Filas afectadas: 1 | HU-05 caso 6 | entregada |
+| SQL_PERSONA_BORRAR_TELEFONOS | PersonaDAO.reemplazarTelefonos | Quita los teléfonos; los nuevos se guardan con SQL_PERSONA_INSERTAR_TELEFONO en la misma transacción | 1) id_persona (int) | Filas afectadas: las que tenía | HU-05 caso 6 | entregada |
+| SQL_PACIENTE_ACTUALIZAR | PacienteDAO.actualizar | Cambia la categoría y el codeudor; fecha_registro no se toca | 1) categoria 2) id del codeudor (int o null) 3) id_persona (int) | Filas afectadas: 1 | HU-05 caso 6 | entregada |
+| SQL_PACIENTE_BORRAR_AFILIADO | PacienteDAO.borrarSubtipo | Quita la fila de afiliado antes de guardar la subtabla nueva | 1) id_persona (int) | Filas afectadas: 0 o 1 | HU-05 caso 6 | entregada |
+| SQL_PACIENTE_BORRAR_CONVENIO | PacienteDAO.borrarSubtipo | Quita la fila de convenio antes de guardar la subtabla nueva | 1) id_persona (int) | Filas afectadas: 0 o 1 | HU-05 caso 6 | entregada |
 | SQL_CITA_CHOQUE | CitaDAO.existeChoque | Cuenta las citas activas del médico en esa fecha y hora | 1) id del médico (int) 2) fecha (LocalDate) 3) hora (LocalTime) | cantidad | HU-06 | entregada |
 | SQL_CITA_INSERTAR | CitaDAO.insertar | Crea la cita en estado programada con la fecha y hora actuales como fecha_creacion (Java pide el id_cita generado) | 1) id paciente 2) id médico 3) id tipo de consulta 4) fecha (LocalDate) 5) hora (LocalTime). **Corrección Entrega 1 (obs. 4 y 5):** se quitó el id de la recepcionista | Filas afectadas: 1 | HU-06 | entregada |
 | SQL_FACTURA_DEUDA_TOTAL | FacturaDAO.deudaTotal | Lo que debe el paciente: suma de los totales de sus facturas pendientes | 1) id del paciente (int) | deuda (0 si no debe nada) | HU-06 caso 3 | entregada |

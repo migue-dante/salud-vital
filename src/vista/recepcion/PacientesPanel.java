@@ -26,7 +26,7 @@ import java.awt.FlowLayout;
 import java.time.LocalDate;
 
 /**
- * Vista de pacientes (HU-05): buscar a la izquierda y registrar a la derecha, como el mockup "Recepción · Pacientes".
+ * Vista de pacientes (HU-05): buscar a la izquierda y registrar o editar a la derecha, como el mockup "Recepción · Pacientes".
  * Los eventos y la lógica están en controlador.ControladorPacientes.
  */
 public class PacientesPanel extends Pantalla {
@@ -36,9 +36,11 @@ public class PacientesPanel extends Pantalla {
     private final JTextField txtBuscar = new JTextField();
     private final Boton btnBuscar = Boton.oscuro("Buscar");
     private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura("Documento", "Nombre", "Categoría");
+    private final JTable tabla = TablaHelper.tabla(modelo);
     private final JLabel lblResultado = Estilos.ayuda("Escriba al menos 3 caracteres.");
 
     // Formulario: identificación y contacto
+    private final JLabel lblTitulo = Estilos.subtitulo("Nuevo paciente");
     private final JComboBox<String> cboTipoDoc = new JComboBox<>(new String[]{"CC", "TI", "CE", "PA", "RC"});
     private final JTextField txtDocumento = new JTextField();
     private final JTextField txtPrimerNombre = new JTextField();
@@ -70,9 +72,10 @@ public class PacientesPanel extends Pantalla {
     private final Aviso aviso = new Aviso();
     private final Boton btnLimpiar = Boton.secundario("Limpiar");
     private final Boton btnRegistrar = Boton.primario("Registrar paciente");
+    private JScrollPane scrollFormulario;
 
     public PacientesPanel() {
-        super("Pacientes", "Busque un paciente o registre uno nuevo con su categoría (HU-05).");
+        super("Pacientes", "Busque un paciente para editarlo o registre uno nuevo con su categoría (HU-05).");
         setCuerpo(Estilos.dosColumnas(armarBusqueda(), armarFormulario(), 0.5));
     }
 
@@ -86,7 +89,6 @@ public class PacientesPanel extends Pantalla {
         buscador.add(Estilos.campo("Documento o nombre", barra));
         buscador.add(lblResultado);
 
-        JTable tabla = TablaHelper.tabla(modelo);
         TablaHelper.columnaChip(tabla, 2);
         TablaHelper.anchos(tabla, 26, 50, 24);
 
@@ -94,6 +96,7 @@ public class PacientesPanel extends Pantalla {
         izquierda.setOpaque(false);
         izquierda.add(buscador, BorderLayout.NORTH);
         izquierda.add(TablaHelper.conScroll(tabla), BorderLayout.CENTER);
+        izquierda.add(Estilos.ayuda("Para editar un paciente, elíjalo en la lista."), BorderLayout.SOUTH);
         return izquierda;
     }
 
@@ -122,7 +125,7 @@ public class PacientesPanel extends Pantalla {
         botones.add(btnRegistrar);
 
         JPanel form = Estilos.tarjetaVertical();
-        form.add(Estilos.subtitulo("Nuevo paciente"));
+        form.add(lblTitulo);
         form.add(Estilos.seccion("Identificación y contacto"));
         form.add(Estilos.rejilla(2,
                 Estilos.campo("Tipo de documento", cboTipoDoc),
@@ -153,8 +156,8 @@ public class PacientesPanel extends Pantalla {
         form.add(Box.createVerticalStrut(12));
         form.add(botones);
 
-        JScrollPane scroll = Estilos.scrollVertical(form);
-        return scroll;
+        scrollFormulario = Estilos.scrollVertical(form);
+        return scrollFormulario;
     }
 
     /** Muestra los datos que pide la categoría elegida (Afiliado, Particular o Convenio). */
@@ -162,8 +165,22 @@ public class PacientesPanel extends Pantalla {
         tarjetasCategoria.show(panelCategoria, categoria);
     }
 
-    /** Deja el formulario en blanco para el siguiente paciente. */
+    /** El formulario pasa a editar el paciente elegido en la lista. */
+    public void mostrarEdicion(String nombre) {
+        lblTitulo.setText("Editar: " + nombre);
+        btnRegistrar.setText("Guardar cambios");
+        btnLimpiar.setText("Cancelar");
+        scrollFormulario.getVerticalScrollBar().setValue(0);        // para que se vea el título
+    }
+
+    /** Deja el formulario en blanco para un paciente nuevo. */
     public void limpiarCampos() {
+        tabla.clearSelection();
+        lblTitulo.setText("Nuevo paciente");
+        btnRegistrar.setText("Registrar paciente");
+        btnLimpiar.setText("Limpiar");
+        cboTipoDoc.setSelectedIndex(0);
+        cboSexo.setSelectedIndex(0);
         for (JTextField t : new JTextField[]{txtDocumento, txtPrimerNombre, txtSegundoNombre, txtPrimerApellido,
                 txtSegundoApellido, txtNacimiento, txtTelefonos, txtCorreo, txtCalle, txtBarrio,
                 txtNumAfiliacion, txtCodeudor}) {
@@ -190,6 +207,10 @@ public class PacientesPanel extends Pantalla {
 
     public Boton getBtnBuscar() {
         return btnBuscar;
+    }
+
+    public JTable getTabla() {
+        return tabla;
     }
 
     public DefaultTableModel getModelo() {

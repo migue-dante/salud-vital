@@ -29,6 +29,7 @@ No las señaló el docente. Ya están corregidas en el documento "Entrega 1 corr
 | La deuda queda "saldada", pero el estado de pago es "pagada". | HU-12 caso 2 | Usar "pagada". |
 | El caso 1 crea la atención al asignar el turno y el caso 4 al pasar a consulta; además, "en espera" es un estado del turno, no de la atención. | HU-09 | En el caso 1 se crea el turno "en espera"; la atención se crea solo en el caso 4. |
 | El caso 3 trata de la hora de fin de la atención, no de las deudas. | HU-12 caso 3 | Pasa a HU-25 como caso 2. |
+| La historia solo cubría el registro del paciente y el enunciado pide el CRUD de las entidades principales. | HU-05 | Se agregó el caso 6: corregir los datos, la categoría o el codeudor de un paciente ya registrado. |
 | El texto de HU-17 dice que el rol se define "por su tipo de empleado". | HU-17 caso 1 | Cambiar por "el administrador le asigna exactamente un rol" (corrección 4). |
 | Faltaban relaciones en la tabla 3.4: SUPERVISA, MEDICO–ESPECIALIDAD (N:M), TIENE_HORARIO, PACIENTE AFILIADO–ASEGURADORA, EMPLEADO–USUARIO. | Sección 3.4 | Se agregaron con su cardinalidad y participación. |
 | SE_AFILIA (PACIENTE–CONVENIO) es N:M, pero cada paciente de convenio tiene un solo convenio. | Sección 3.4 | Pasa a PERTENECE_CONVENIO, entre el subtipo PACIENTE_CONVENIO y CONVENIO, N:1. |
@@ -37,6 +38,6 @@ No las señaló el docente. Ya están corregidas en el documento "Entrega 1 corr
 
 ## 3. Cómo quedó el SQL después de las correcciones
 
-Los scripts de `bd/` ya incluyen las cinco correcciones: 23 tablas, 5 vistas, los datos de prueba y las 90 consultas que usan los DAO. El orden para crear la base desde cero es `01_ddl.sql`, `04_vistas.sql` y `02_datos_prueba.sql`.
+Los scripts de `bd/` ya incluyen las cinco correcciones: 23 tablas, 5 vistas, los datos de prueba y las 98 consultas que usan los DAO. El orden para crear la base desde cero es `01_ddl.sql`, `04_vistas.sql` y `02_datos_prueba.sql`.
 
 El texto corregido de las secciones 3.3, 3.4 y 3.5 y el diccionario de datos (3.6) están en el documento "Entrega 1 corregida".

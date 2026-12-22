@@ -148,6 +148,114 @@ VALUES (?, ?, ?, ?);
 INSERT INTO paciente_convenio (id_persona, id_convenio)
 VALUES (?, ?);
 
+-- ID: SQL_PACIENTE_CARGAR
+-- Va en: PacienteDAO.cargar (abrir un paciente para editarlo)
+-- Parámetros: 1) id_persona (int)
+-- Devuelve: los datos de persona, categoria, id_codeudor, id_aseguradora,
+--   num_afiliacion, fecha_afiliacion, id_convenio
+-- Cómo funciona: un paciente está en una sola subtabla (o en ninguna, si es
+--   particular). Con LEFT JOIN la fila sale siempre y las columnas de la
+--   subtabla que no le toca llegan en NULL. Con JOIN normal no saldría.
+SELECT pe.tipo_documento,
+       pe.num_documento,
+       pe.primer_nombre,
+       pe.segundo_nombre,
+       pe.primer_apellido,
+       pe.segundo_apellido,
+       pe.fecha_nacimiento,
+       pe.sexo,
+       pe.email,
+       pe.calle,
+       pe.barrio,
+       pe.ciudad,
+       pa.categoria,
+       pa.id_codeudor,
+       af.id_aseguradora,
+       af.num_afiliacion,
+       af.fecha_afiliacion,
+       co.id_convenio
+FROM paciente pa
+JOIN persona pe ON pe.id_persona = pa.id_persona
+LEFT JOIN paciente_afiliado af ON af.id_persona = pa.id_persona
+LEFT JOIN paciente_convenio co ON co.id_persona = pa.id_persona
+WHERE pa.id_persona = ?;
+
+-- ID: SQL_PACIENTE_POR_ID
+-- Va en: PacienteDAO.porId (mostrar el codeudor del paciente que se edita)
+-- Parámetros: 1) id_persona (int)
+-- Devuelve: id_persona, num_documento, nombre_completo, categoria
+SELECT pa.id_persona,
+       pe.num_documento,
+       CONCAT_WS(' ', pe.primer_nombre, pe.segundo_nombre, pe.primer_apellido, pe.segundo_apellido) AS nombre_completo,
+       pa.categoria
+FROM paciente pa
+JOIN persona pe ON pe.id_persona = pa.id_persona
+WHERE pa.id_persona = ?;
+
+-- ID: SQL_PERSONA_TELEFONOS
+-- Va en: PersonaDAO.telefonos
+-- Parámetros: 1) id_persona (int)
+-- Devuelve: telefono (una fila por cada uno: es el atributo multivaluado)
+SELECT telefono
+FROM telefono_persona
+WHERE id_persona = ?
+ORDER BY telefono;
+
+-- ID: SQL_PERSONA_ACTUALIZAR
+-- Va en: PersonaDAO.actualizar (paso 1 de editar paciente)
+-- Parámetros: 1) tipo_documento 2) num_documento 3) primer_nombre
+--   4) segundo_nombre 5) primer_apellido 6) segundo_apellido
+--   7) fecha_nacimiento 8) sexo 9) email 10) calle 11) barrio 12) ciudad
+--   13) id_persona
+-- Cómo funciona: cambia todas las columnas menos la llave. El WHERE por
+--   id_persona es lo que evita cambiarles los datos a todas las personas.
+UPDATE persona
+SET tipo_documento = ?,
+    num_documento = ?,
+    primer_nombre = ?,
+    segundo_nombre = ?,
+    primer_apellido = ?,
+    segundo_apellido = ?,
+    fecha_nacimiento = ?,
+    sexo = ?,
+    email = ?,
+    calle = ?,
+    barrio = ?,
+    ciudad = ?
+WHERE id_persona = ?;
+
+-- ID: SQL_PERSONA_BORRAR_TELEFONOS
+-- Va en: PersonaDAO.reemplazarTelefonos (paso 2 de editar paciente)
+-- Parámetros: 1) id_persona (int)
+-- Cómo funciona: se borran los teléfonos y se vuelven a guardar los del
+--   formulario con SQL_PERSONA_INSERTAR_TELEFONO, en la misma transacción.
+DELETE FROM telefono_persona
+WHERE id_persona = ?;
+
+-- ID: SQL_PACIENTE_ACTUALIZAR
+-- Va en: PacienteDAO.actualizar (paso 3 de editar paciente)
+-- Parámetros: 1) categoria 2) id del codeudor (o null) 3) id_persona
+-- Cómo funciona: fecha_registro no se toca. Si la categoría cambia, los dos
+--   DELETE que siguen quitan la subtabla vieja y luego se inserta la nueva.
+--   Las facturas ya emitidas no cambian: guardan su propio descuento.
+UPDATE paciente
+SET categoria = ?,
+    id_codeudor = ?
+WHERE id_persona = ?;
+
+-- ID: SQL_PACIENTE_BORRAR_AFILIADO
+-- Va en: PacienteDAO.borrarSubtipo (paso 4 de editar paciente)
+-- Parámetros: 1) id_persona
+DELETE FROM paciente_afiliado
+WHERE id_persona = ?;
+
+-- ID: SQL_PACIENTE_BORRAR_CONVENIO
+-- Va en: PacienteDAO.borrarSubtipo (paso 4 de editar paciente)
+-- Parámetros: 1) id_persona
+-- Cómo funciona: si no estaba en esa subtabla borra 0 filas y no pasa nada.
+DELETE FROM paciente_convenio
+WHERE id_persona = ?;
+
 -- ID: SQL_CITA_CHOQUE
 -- Va en: CitaDAO.existeChoque (paso 1 de agendar, dentro de la transacción)
 -- Parámetros: 1) id del médico 2) fecha (LocalDate) 3) hora (LocalTime)

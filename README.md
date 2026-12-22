@@ -92,7 +92,7 @@ La única diferencia al ejecutar es el separador del classpath: `;` en Windows y
 
 ```text
 salud-vital/
-├── bd/            01_ddl.sql (23 tablas), 04_vistas.sql, 02_datos_prueba.sql, 03_consultas.sql (las 90 consultas comentadas) + ESQUEMA.md (contrato 1) + CATALOGO.md (contrato 2)
+├── bd/            01_ddl.sql (23 tablas), 04_vistas.sql, 02_datos_prueba.sql, 03_consultas.sql (las 98 consultas comentadas) + ESQUEMA.md (contrato 1) + CATALOGO.md (contrato 2)
 ├── docs/          PANTALLAS.md (historia → pantalla → clase), capturas y CORRECCIONES_ENTREGA1.md (nota de cambios)
 ├── lib/           driver pgJDBC
 └── src/
@@ -129,7 +129,7 @@ Los 10 servicios de `src/servicio` que leen o escriben datos usan PostgreSQL: ca
 
 Si se cambia una consulta, se cambia igual en `bd/03_consultas.sql` y en la constante del DAO. Si devuelve otros nombres de columna o pide los parámetros en otro orden, se ajusta el `rs.get...("columna")` o el `ps.set...(n, ...)` de ese método.
 
-Transacciones: todo lo que escribe en más de una tabla va con `setAutoCommit(false)`, `commit` y `rollback` (agendar cita, registrar llegada, pasar turno a consulta, asignar turno, cargar servicio, facturar, registrar paciente, guardar médico y guardar convenio).
+Transacciones: todo lo que escribe en más de una tabla va con `setAutoCommit(false)`, `commit` y `rollback` (agendar cita, registrar llegada, pasar turno a consulta, asignar turno, cargar servicio, facturar, registrar y editar paciente, guardar médico y guardar convenio).
 
 ## 5. Reglas
 

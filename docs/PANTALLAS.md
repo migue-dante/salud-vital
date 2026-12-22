@@ -21,7 +21,7 @@ Sin programación funcional ni concurrente: nada de lambdas, `::`, streams, `Opt
 | Perfil | Pantalla (menú) | Vista | Controlador | Historias | Servicios que usa |
 |---|---|---|---|---|---|
 | Todos | Login | `vista/LoginFrame` | `ControladorLogin` | HU-01 | `UsuarioService.login` |
-| Recepción | Pacientes | `recepcion/PacientesPanel` | `ControladorPacientes` | HU-05 | `PacienteService.buscar`, `buscarPorDocumento`, `registrar`; `ConvenioService.listarVigentes` |
+| Recepción | Pacientes | `recepcion/PacientesPanel` | `ControladorPacientes` | HU-05 | `PacienteService.buscar`, `buscarPorDocumento`, `registrar`, `cargar`, `buscarPorId`, `actualizar`; `ConvenioService.listarVigentes` |
 | Recepción | Disponibilidad | `recepcion/DisponibilidadPanel` | `ControladorDisponibilidad` | HU-02 | `MedicoService.disponibles` |
 | Recepción | Costos | `recepcion/CostosPanel` | `ControladorCostos` | HU-03, HU-04 | `ConvenioService.listar`, `descuentos`; `CostoService.calcular` |
 | Recepción | Citas | `recepcion/CitasPanel` | `ControladorCitas` | HU-06, HU-07, HU-08 | `CitaService.agendar`, `cancelar`, `registrarLlegada`, `marcarNoAsistio`, `citasDelDia`, `deudaPendiente` |
