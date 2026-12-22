@@ -93,6 +93,7 @@ public class MedicoService {
                 throw new IllegalArgumentException("En " + HorarioMedico.nombreDia(h.getDia()) + " la hora de inicio debe ser antes de la de fin.");
             }
         }
+        revisarCruces(m.getHorarios());
         if (DATOS_DE_MENTIRA) {
             return m.getIdPersona() == 0 ? 205 : m.getIdPersona();
         }
@@ -122,6 +123,26 @@ public class MedicoService {
             } catch (SQLException | RuntimeException e) {
                 con.rollback();                                // ROLLBACK: nada a medias
                 throw e;
+            }
+        }
+    }
+
+    /**
+     * Rechaza dos franjas del mismo día que se cruzan (08:00 a 12:00 con 10:00 a 14:00).
+     * Se cruzan si cada una empieza antes de que termine la otra. Si una termina a las 12:00 y la otra
+     * empieza a las 12:00, no se cruzan. Va en Java porque un CHECK solo mira una fila a la vez.
+     */
+    private void revisarCruces(List<HorarioMedico> horario) {
+        for (int i = 0; i < horario.size(); i++) {
+            for (int j = i + 1; j < horario.size(); j++) {
+                HorarioMedico a = horario.get(i);
+                HorarioMedico b = horario.get(j);
+                boolean seCruzan = a.getDesde().isBefore(b.getHasta()) && b.getDesde().isBefore(a.getHasta());
+                if (a.getDia() == b.getDia() && seCruzan) {
+                    throw new IllegalArgumentException(HorarioMedico.nombreDia(a.getDia())
+                            + " tiene dos franjas que se cruzan: " + a.getDesde() + " a " + a.getHasta()
+                            + " y " + b.getDesde() + " a " + b.getHasta() + ".");
+                }
             }
         }
     }
