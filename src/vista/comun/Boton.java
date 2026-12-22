@@ -68,22 +68,32 @@ public class Boton extends JButton {
         if (!isEnabled() && tipo == Tipo.SECUNDARIO) {
             return new Color(0x9AA7B2);                  // gris: no se puede usar ahora
         }
-        return switch (tipo) {
-            case SECUNDARIO -> Estilos.TURQUESA_TEXTO;
-            case MENU -> activo ? Color.WHITE : Estilos.MENU_TEXTO;
-            default -> Color.WHITE;
-        };
+        switch (tipo) {
+            case SECUNDARIO:
+                return Estilos.TURQUESA_TEXTO;
+            case MENU:
+                return activo ? Color.WHITE : Estilos.MENU_TEXTO;
+            default:
+                return Color.WHITE;
+        }
     }
 
     private Color colorFondo() {
         boolean encima = getModel().isRollover();
-        return switch (tipo) {
-            case PRIMARIO -> encima ? Estilos.TURQUESA_TEXTO : Estilos.VERDE;
-            case SECUNDARIO -> encima ? Estilos.SELECCION : Color.WHITE;
-            case OSCURO -> encima ? Estilos.AZUL_MEDIO : Estilos.AZUL;
-            case PELIGRO -> encima ? new Color(0x8C1D18) : Estilos.ROJO;
-            case MENU -> activo ? Estilos.VERDE : (encima ? Estilos.AZUL_MEDIO : null);
-        };
+        switch (tipo) {
+            case PRIMARIO:
+                return encima ? Estilos.TURQUESA_TEXTO : Estilos.VERDE;
+            case SECUNDARIO:
+                return encima ? Estilos.SELECCION : Color.WHITE;
+            case OSCURO:
+                return encima ? Estilos.AZUL_MEDIO : Estilos.AZUL;
+            case PELIGRO:
+                return encima ? new Color(0x8C1D18) : Estilos.ROJO;
+            case MENU:
+                return activo ? Estilos.VERDE : (encima ? Estilos.AZUL_MEDIO : null);
+            default:
+                return null;
+        }
     }
 
     @Override

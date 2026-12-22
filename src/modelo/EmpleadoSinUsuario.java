@@ -7,7 +7,28 @@ package modelo;
  * (subtipos RECEPCIONISTA y ADMINISTRADOR). Como esos subtipos se eliminaron del modelo, el empleado
  * ya no trae rol: el administrador lo elige al crear el usuario y se guarda en usuario.rol.
  */
-public record EmpleadoSinUsuario(int idPersona, String nombre, String documento) {
+public class EmpleadoSinUsuario {
+    private final int idPersona;
+    private final String nombre;
+    private final String documento;
+
+    public EmpleadoSinUsuario(int idPersona, String nombre, String documento) {
+        this.idPersona = idPersona;
+        this.nombre = nombre;
+        this.documento = documento;
+    }
+
+    public int getIdPersona() {
+        return idPersona;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public String getDocumento() {
+        return documento;
+    }
 
     @Override
     public String toString() {

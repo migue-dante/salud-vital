@@ -218,17 +218,34 @@ public final class Estilos {
     /** Colores [fondo, texto] de una "chip" según su texto (categoría o estado). */
     public static Color[] coloresChip(String texto) {
         String t = texto == null ? "" : texto.toLowerCase();
-        return switch (t) {
-            case "afiliado", "programada", "recepcionista", "por iniciar" ->
-                    new Color[]{new Color(0xE3EEF7), AZUL};
-            case "convenio", "finalizada", "atendido", "activo", "vigente", "pagada" ->
-                    new Color[]{new Color(0xDDF1F1), new Color(0x05595C)};
-            case "en curso", "en espera", "director", "pendiente" ->
-                    new Color[]{new Color(0xFFF1D6), new Color(0x7A4A00)};
-            case "cancelada", "cancelado", "vencido", "no asistio", "no asistió" ->
-                    new Color[]{new Color(0xFBE4E2), new Color(0x8C1D18)};
-            case "administrador" -> new Color[]{new Color(0xEDE7F6), new Color(0x4A2C80)};
-            default -> new Color[]{new Color(0xEEF1F4), new Color(0x44515C)};   // particular, inactivo...
-        };
+        switch (t) {
+            case "afiliado":
+            case "programada":
+            case "recepcionista":
+            case "por iniciar":
+                return new Color[]{new Color(0xE3EEF7), AZUL};
+            case "convenio":
+            case "finalizada":
+            case "atendido":
+            case "activo":
+            case "vigente":
+            case "pagada":
+                return new Color[]{new Color(0xDDF1F1), new Color(0x05595C)};
+            case "en curso":
+            case "en espera":
+            case "director":
+            case "pendiente":
+                return new Color[]{new Color(0xFFF1D6), new Color(0x7A4A00)};
+            case "cancelada":
+            case "cancelado":
+            case "vencido":
+            case "no asistio":
+            case "no asistió":
+                return new Color[]{new Color(0xFBE4E2), new Color(0x8C1D18)};
+            case "administrador":
+                return new Color[]{new Color(0xEDE7F6), new Color(0x4A2C80)};
+            default:
+                return new Color[]{new Color(0xEEF1F4), new Color(0x44515C)}; // particular, inactivo...
+        }
     }
 }

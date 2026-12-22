@@ -1,17 +1,11 @@
 package vista.recepcion;
 
-import modelo.Catalogo;
-import modelo.FranjaLibre;
 import modelo.ItemCatalogo;
-import servicio.CatalogoService;
-import servicio.MedicoService;
-import util.Formato;
 import vista.comun.Boton;
 import vista.comun.BotonHora;
 import vista.comun.CampoFecha;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
-import vista.comun.SegundoPlano;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -22,7 +16,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JToggleButton;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -31,21 +24,14 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDate;
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.function.BiConsumer;
 
 /**
- * Disponibilidad de médicos (HU-02): una tarjeta por médico con sus horas libres, como el mockup.
- * Al elegir una hora, "Agendar cita en esta franja" lleva la franja a la pantalla de Citas.
+ * Vista de disponibilidad de médicos (HU-02): una tarjeta por médico con sus horas libres, como el mockup.
+ * Los eventos y la lógica están en controlador.ControladorDisponibilidad.
  */
 public class DisponibilidadPanel extends Pantalla {
-    private final MedicoService medicos = new MedicoService();
-    private final CatalogoService catalogos = new CatalogoService();
-    private final BiConsumer<ItemCatalogo, FranjaLibre> alAgendar;
-    private ItemCatalogo especialidadConsultada;
-
     private final JComboBox<ItemCatalogo> cboEspecialidad = new JComboBox<>();
     private final CampoFecha txtFecha = new CampoFecha(LocalDate.now().plusDays(1));
     private final Boton btnConsultar = Boton.oscuro("Consultar");
@@ -57,26 +43,11 @@ public class DisponibilidadPanel extends Pantalla {
     private final JLabel lblFecha = Estilos.etiqueta("—", Font.PLAIN, 13f, Estilos.TEXTO);
     private final JLabel lblHora = Estilos.etiqueta("—", Font.BOLD, 13f, Estilos.TURQUESA_TEXTO);
     private final Boton btnAgendar = Boton.primario("Agendar cita en esta franja");
-    private FranjaLibre elegida;
 
-    public DisponibilidadPanel(BiConsumer<ItemCatalogo, FranjaLibre> alAgendar) {
+    public DisponibilidadPanel() {
         super("Disponibilidad de médicos", "Busque médicos con espacio por especialidad y fecha (HU-02).");
-        this.alAgendar = alAgendar;
         setCuerpo(Estilos.dosColumnas(armarResultados(), armarFranja(), 0.68));
-
-        btnConsultar.addActionListener(e -> consultar());
         btnAgendar.setEnabled(false);
-        btnAgendar.addActionListener(e -> this.alAgendar.accept(especialidadConsultada, elegida));
-    }
-
-    @Override
-    public void alMostrar() {
-        if (cboEspecialidad.getItemCount() == 0) {
-            SegundoPlano.ejecutar(this, () -> catalogos.listarActivos(Catalogo.ESPECIALIDAD), lista -> {
-                lista.forEach(cboEspecialidad::addItem);
-                consultar();
-            });
-        }
     }
 
     private JComponent armarResultados() {
@@ -137,59 +108,32 @@ public class DisponibilidadPanel extends Pantalla {
         return derecha;
     }
 
-    private void consultar() {
-        ItemCatalogo especialidad = (ItemCatalogo) cboEspecialidad.getSelectedItem();
-        LocalDate fecha = txtFecha.getFecha();
-        if (especialidad == null) {
-            lblResumen.setText("Elija una especialidad.");
-            return;
-        }
-        btnConsultar.setEnabled(false);
-        SegundoPlano.ejecutar(this, () -> medicos.disponibles(especialidad.id(), fecha),
-                franjas -> {
-                    especialidadConsultada = especialidad;
-                    mostrar(franjas, especialidad.nombre(), fecha);
-                },
-                () -> btnConsultar.setEnabled(true));
-    }
-
-    /** Agrupa las franjas por médico y pinta una tarjeta por cada uno. */
-    private void mostrar(List<FranjaLibre> franjas, String especialidad, LocalDate fecha) {
+    /** Borra las tarjetas de la consulta anterior y deja la franja sin elegir. */
+    public void limpiarResultados(String resumen) {
         listaMedicos.removeAll();
         grupoHoras = new ButtonGroup();
-        elegir(null);
-        Map<Integer, List<FranjaLibre>> porMedico = new LinkedHashMap<>();
-        for (FranjaLibre f : franjas) {
-            porMedico.computeIfAbsent(f.idMedico(), k -> new java.util.ArrayList<>()).add(f);
-        }
-        if (porMedico.isEmpty()) {                                  // HU-02 caso 2
-            lblResumen.setText("Sin médicos disponibles · " + Formato.fecha(fecha));
-            listaMedicos.add(tarjetaVacia(especialidad));
-        } else {
-            lblResumen.setText(porMedico.size() + " médicos con espacio · " + Formato.fecha(fecha));
-            for (List<FranjaLibre> horas : porMedico.values()) {
-                listaMedicos.add(tarjetaMedico(horas));
-                listaMedicos.add(Box.createVerticalStrut(10));
-            }
-        }
-        listaMedicos.revalidate();
-        listaMedicos.repaint();
+        lblResumen.setText(resumen);
+        limpiarFranja();
     }
 
-    private JComponent tarjetaMedico(List<FranjaLibre> horas) {
+    /**
+     * Agrega la tarjeta de un médico con un botón por cada hora libre.
+     * Devuelve los botones en el mismo orden de las horas, para que el controlador los escuche.
+     */
+    public List<BotonHora> agregarMedico(String medico, List<String> horas) {
+        List<BotonHora> creados = new ArrayList<>();
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
         botones.setOpaque(false);
-        for (FranjaLibre f : horas) {
-            JToggleButton b = new BotonHora(Formato.hora(f.hora()));
-            b.setFocusPainted(false);
-            b.addActionListener(e -> elegir(f));
+        for (String hora : horas) {
+            BotonHora b = new BotonHora(hora);
             grupoHoras.add(b);
             botones.add(b);
+            creados.add(b);
         }
         JPanel datos = new JPanel();
         datos.setLayout(new BoxLayout(datos, BoxLayout.Y_AXIS));
         datos.setOpaque(false);
-        datos.add(Estilos.etiqueta(horas.get(0).medico(), Font.BOLD, 15f, Estilos.AZUL));
+        datos.add(Estilos.etiqueta(medico, Font.BOLD, 15f, Estilos.AZUL));
         datos.add(Estilos.seccion("Horas libres (" + horas.size() + ")"));
 
         JPanel tarjeta = new JPanel(new BorderLayout(0, 0));
@@ -197,10 +141,13 @@ public class DisponibilidadPanel extends Pantalla {
         tarjeta.setBorder(Estilos.bordeTarjeta(14));
         tarjeta.add(datos, BorderLayout.NORTH);
         tarjeta.add(botones, BorderLayout.CENTER);
-        return tarjeta;
+        listaMedicos.add(tarjeta);
+        listaMedicos.add(Box.createVerticalStrut(10));
+        return creados;
     }
 
-    private JComponent tarjetaVacia(String especialidad) {
+    /** Tarjeta punteada cuando nadie tiene espacio (HU-02 caso 2). */
+    public void agregarSinMedicos(String especialidad) {
         JPanel tarjeta = new JPanel(new BorderLayout(0, 6));
         tarjeta.setBackground(Color.WHITE);
         tarjeta.setBorder(BorderFactory.createCompoundBorder(
@@ -214,17 +161,47 @@ public class DisponibilidadPanel extends Pantalla {
         ayuda.setHorizontalAlignment(JLabel.CENTER);
         tarjeta.add(titulo, BorderLayout.NORTH);
         tarjeta.add(ayuda, BorderLayout.CENTER);
-        return tarjeta;
+        listaMedicos.add(tarjeta);
     }
 
-    private void elegir(FranjaLibre f) {
-        elegida = f;
-        if (f == null) {
-            grupoHoras.clearSelection();
-        }
-        lblMedico.setText(f == null ? "—" : f.medico());
-        lblFecha.setText(f == null ? "—" : Formato.fecha(f.fecha()));
-        lblHora.setText(f == null ? "—" : Formato.hora(f.hora()));
-        btnAgendar.setEnabled(f != null);
+    /** Después de agregar las tarjetas: vuelve a acomodar la lista. */
+    public void terminarResultados() {
+        listaMedicos.revalidate();
+        listaMedicos.repaint();
+    }
+
+    public void mostrarFranja(String medico, String fecha, String hora) {
+        lblMedico.setText(medico);
+        lblFecha.setText(fecha);
+        lblHora.setText(hora);
+        btnAgendar.setEnabled(true);
+    }
+
+    public void limpiarFranja() {
+        grupoHoras.clearSelection();
+        lblMedico.setText("—");
+        lblFecha.setText("—");
+        lblHora.setText("—");
+        btnAgendar.setEnabled(false);
+    }
+
+    public void setResumen(String texto) {
+        lblResumen.setText(texto);
+    }
+
+    public JComboBox<ItemCatalogo> getCboEspecialidad() {
+        return cboEspecialidad;
+    }
+
+    public CampoFecha getTxtFecha() {
+        return txtFecha;
+    }
+
+    public Boton getBtnConsultar() {
+        return btnConsultar;
+    }
+
+    public Boton getBtnAgendar() {
+        return btnAgendar;
     }
 }

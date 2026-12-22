@@ -1,11 +1,13 @@
 package servicio;
 
 import config.ConexionBD;
+import config.ModoDatos;
+import dao.AtencionDAO;
 import dao.CitaDAO;
+import dao.FacturaDAO;
 import modelo.CitaNueva;
 import modelo.CitaResumen;
 import modelo.EstadoCita;
-
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -16,9 +18,12 @@ import java.util.List;
 
 /** Contrato 3: citas (HU-06 a HU-08). */
 public class CitaService {
-    private static final boolean DATOS_DE_MENTIRA = true;      // false cuando exista la base (README, sección 4)
+
+    private static final boolean DATOS_DE_MENTIRA = ModoDatos.DATOS_DE_MENTIRA;   // un solo interruptor: config/ModoDatos
 
     private final CitaDAO citaDAO = new CitaDAO();
+    private final AtencionDAO atencionDAO = new AtencionDAO();
+    private final FacturaDAO facturaDAO = new FacturaDAO();
 
     /**
      * Agenda la cita en una transacción: revisar el choque y crear la cita van juntos,
@@ -31,7 +36,7 @@ public class CitaService {
         try (Connection con = ConexionBD.getConnection()) {
             con.setAutoCommit(false);                          // empieza la transacción (BEGIN)
             try {
-                if (citaDAO.existeChoque(con, c.idMedico(), c.fecha(), c.hora())) {
+                if (citaDAO.existeChoque(con, c.getIdMedico(), c.getFecha(), c.getHora())) {
                     throw new IllegalArgumentException("El médico ya tiene una cita a esa hora. Elija otra hora.");
                 }
                 // CORRECCIÓN ENTREGA 1 (obs. 4 y 5): antes se pasaba Sesion.getIdEmpleado() como la recepcionista
@@ -48,11 +53,17 @@ public class CitaService {
 
     /** Valor que el paciente debe en facturas pendientes; mayor que 0 dispara la alerta al agendar (HU-06 caso 3). */
     public BigDecimal deudaPendiente(int idPaciente) throws SQLException {
-        return switch (idPaciente) {                                   // DATOS DE MENTIRA
-            case 1 -> new BigDecimal("36000");
-            case 2 -> new BigDecimal("45000");
-            default -> BigDecimal.ZERO;
-        };
+        if (!DATOS_DE_MENTIRA) {
+            return facturaDAO.deudaTotal(idPaciente);
+        }
+        switch (idPaciente) {                                  // DATOS DE MENTIRA
+            case 1:
+                return new BigDecimal("36000");
+            case 2:
+                return new BigDecimal("45000");
+            default:
+                return BigDecimal.ZERO;
+        }
     }
 
     public List<CitaResumen> citasDelDia(LocalDate fecha) throws SQLException {
@@ -82,13 +93,34 @@ public class CitaService {
         }
     }
 
-    /** Registra la llegada: la cita pasa a "en curso" y se crea la atención, en una transacción. Devuelve el id de la atención. */
+    /**
+     * Registra la llegada (HU-08): la cita pasa a "en curso" y se crea su atención. Son dos escrituras en
+     * tablas distintas, así que van en una transacción: o quedan las dos o ninguna. Devuelve el id de la atención.
+     */
     public int registrarLlegada(int idCita) throws SQLException {
-        return 1;
+        if (DATOS_DE_MENTIRA) {
+            return 1;
+        }
+        try (Connection con = ConexionBD.getConnection()) {
+            con.setAutoCommit(false);                          // BEGIN
+            try {
+                if (citaDAO.registrarLlegada(con, idCita) == 0) {
+                    throw new IllegalArgumentException("Solo se puede registrar la llegada de una cita programada.");
+                }
+                int idAtencion = atencionDAO.insertarDesdeCita(con, idCita);
+                con.commit();                                  // COMMIT
+                return idAtencion;
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();                                // ROLLBACK: la cita sigue programada
+                throw e;
+            }
+        }
     }
 
     /** La hora pasó y el paciente no llegó: la cita pasa a "no asistio" (HU-08 caso 3). */
     public void marcarNoAsistio(int idCita) throws SQLException {
-        // Real: cambiar el estado solo si la cita sigue programada (consulta de Kevin).
+        if (!DATOS_DE_MENTIRA && citaDAO.marcarNoAsistio(idCita) == 0) {
+            throw new IllegalArgumentException("Solo una cita programada puede quedar como no asistió.");
+        }
     }
 }

@@ -9,6 +9,7 @@ import java.awt.BorderLayout;
 /**
  * Base de todas las pantallas del menú: título, subtítulo y el cuerpo debajo.
  * Cada pantalla hace super("Título", "Qué se hace aquí") y luego setCuerpo(...).
+ * Recargar los datos al abrir la pantalla le toca a su controlador (ControladorPantalla.alMostrar).
  */
 public class Pantalla extends JPanel {
 
@@ -27,9 +28,5 @@ public class Pantalla extends JPanel {
 
     protected void setCuerpo(JComponent cuerpo) {
         add(cuerpo, BorderLayout.CENTER);
-    }
-
-    /** Se llama cada vez que el usuario abre la pantalla desde el menú (para recargar datos). */
-    public void alMostrar() {
     }
 }

@@ -23,7 +23,7 @@ public enum Rol {
 
     Rol(String valorBD) { this.valorBD = valorBD; }
 
-    public String valorBD() { return valorBD; }
+    public String getValorBD() { return valorBD; }
 
     /** CORRECCIÓN ENTREGA 1 (obs. 4): convierte usuario.rol en el enum; antes se usaba valueOf(toUpperCase()). */
     public static Rol desdeBD(String valor) {

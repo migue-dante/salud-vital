@@ -24,7 +24,7 @@ public enum SubtipoPaciente {
 
     SubtipoPaciente(String valorBD) { this.valorBD = valorBD; }
 
-    public String valorBD() { return valorBD; }
+    public String getValorBD() { return valorBD; }
 
     /** Convierte el valor de la columna paciente.categoria en el subtipo. */
     public static SubtipoPaciente desdeBD(String valor) {

@@ -1,15 +1,10 @@
 package vista.admin;
 
 import modelo.EmpleadoSinUsuario;
-import modelo.UsuarioNuevo;
-import modelo.UsuarioResumen;
-import seguridad.Rol;
-import servicio.UsuarioService;
 import vista.comun.Aviso;
 import vista.comun.Boton;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
-import vista.comun.SegundoPlano;
 import vista.comun.Segmentado;
 import vista.comun.TablaHelper;
 
@@ -24,19 +19,16 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.FlowLayout;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
-/** Usuarios y roles (HU-17): lista de usuarios y formulario para crear uno a un empleado. */
+/**
+ * Vista de usuarios y roles (HU-17): lista de usuarios y formulario para crear uno a un empleado.
+ * Los eventos y la lógica están en controlador.ControladorUsuarios.
+ */
 public class UsuariosPanel extends Pantalla {
-    private final UsuarioService servicio = new UsuarioService();
-
     private final DefaultTableModel modelo = TablaHelper.modeloSoloLectura("Usuario", "Empleado", "Rol", "Estado");
     private final JTable tabla = TablaHelper.tabla(modelo);
     private final Boton btnActivo = Boton.secundario("Desactivar");
     private final Aviso avisoLista = new Aviso();
-    private List<UsuarioResumen> lista = new ArrayList<>();
 
     private final JComboBox<EmpleadoSinUsuario> cboEmpleado = new JComboBox<>();
     // CORRECCIÓN ENTREGA 1 (obs. 4): antes era un Chip de solo lectura con el rol "que sale del tipo de empleado".
@@ -54,22 +46,11 @@ public class UsuariosPanel extends Pantalla {
         setCuerpo(Estilos.dosColumnas(armarLista(), armarFormulario(), 0.58));
     }
 
-    @Override
-    public void alMostrar() {
-        cargar();
-    }
-
     private JComponent armarLista() {
         TablaHelper.columnaChip(tabla, 2);
         TablaHelper.columnaChip(tabla, 3);
         TablaHelper.anchos(tabla, 18, 42, 22, 18);
-        tabla.getSelectionModel().addListSelectionListener(e -> {
-            UsuarioResumen u = elegido();
-            btnActivo.setEnabled(u != null);
-            btnActivo.setText(u != null && !u.activo() ? "Activar" : "Desactivar");
-        });
         btnActivo.setEnabled(false);
-        btnActivo.addActionListener(e -> cambiarActivo());
 
         JPanel acciones = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         acciones.setOpaque(false);
@@ -92,7 +73,6 @@ public class UsuariosPanel extends Pantalla {
     }
 
     private JComponent armarFormulario() {
-        btnCrear.addActionListener(e -> crear());
         // CORRECCIÓN ENTREGA 1 (obs. 4): se quitó la fila "Rol asignado: (sale del tipo de empleado)"
         // y su método mostrarRol(); en su lugar va el selector de rol.
 
@@ -114,7 +94,7 @@ public class UsuariosPanel extends Pantalla {
         form.add(Estilos.rejilla(2,
                 Estilos.campo("Contraseña", txtClave),
                 Estilos.campo("Confirmar contraseña", txtConfirmar)));
-        form.add(Estilos.ayuda("La contraseña se guarda cifrada y nunca se muestra. El nombre de usuario no se puede repetir."));
+        form.add(Estilos.ayuda("De la contraseña solo se guarda su hash y nunca se muestra. El nombre de usuario no se puede repetir."));
         form.add(Box.createVerticalStrut(12));
         form.add(aviso);
         form.add(Box.createVerticalStrut(12));
@@ -126,89 +106,55 @@ public class UsuariosPanel extends Pantalla {
         return derecha;
     }
 
-    private static String textoRol(Rol rol) {
-        return switch (rol) {
-            case RECEPCIONISTA -> "recepcionista";
-            case ADMINISTRADOR -> "administrador";
-            case DIRECTOR -> "director";
-        };
+    /** Deja el formulario vacío después de crear un usuario. */
+    public void limpiarFormulario() {
+        txtUsuario.setText("");
+        txtClave.setText("");
+        txtConfirmar.setText("");
+        segRol.setSeleccion(0);
     }
 
-    private void cargar() {
-        SegundoPlano.ejecutar(this, () -> new Object[]{servicio.listar(), servicio.empleadosSinUsuario()}, d -> {
-            @SuppressWarnings("unchecked") List<UsuarioResumen> us = (List<UsuarioResumen>) d[0];
-            @SuppressWarnings("unchecked") List<EmpleadoSinUsuario> emps = (List<EmpleadoSinUsuario>) d[1];
-            lista = new ArrayList<>(us);
-            pintarLista();
-            cboEmpleado.removeAllItems();
-            emps.forEach(cboEmpleado::addItem);
-        });
+    public DefaultTableModel getModelo() {
+        return modelo;
     }
 
-    private void pintarLista() {
-        modelo.setRowCount(0);
-        for (UsuarioResumen u : lista) {
-            modelo.addRow(new Object[]{u.nombreUsuario(), u.empleado(), textoRol(u.rol()), u.activo() ? "activo" : "inactivo"});
-        }
+    public JTable getTabla() {
+        return tabla;
     }
 
-    private UsuarioResumen elegido() {
-        int fila = TablaHelper.filaModelo(tabla);
-        return fila < 0 ? null : lista.get(fila);
+    public Boton getBtnActivo() {
+        return btnActivo;
     }
 
-    private void crear() {
-        EmpleadoSinUsuario e = (EmpleadoSinUsuario) cboEmpleado.getSelectedItem();
-        String usuario = txtUsuario.getText().trim();
-        char[] clave = txtClave.getPassword();
-        char[] confirmar = txtConfirmar.getPassword();
-        try {
-            if (e == null || usuario.isEmpty()) {
-                aviso.error("Elija el empleado y escriba el nombre de usuario.");
-                return;
-            }
-            if (clave.length < 4) {
-                aviso.error("La contraseña debe tener al menos 4 caracteres.");
-                return;
-            }
-            if (!Arrays.equals(clave, confirmar)) {
-                aviso.error("Las dos contraseñas no coinciden.");
-                return;
-            }
-        } finally {
-            Arrays.fill(confirmar, ' ');
-        }
-        // CORRECCIÓN ENTREGA 1 (obs. 4): antes se usaba e.rol() (el subtipo del empleado); ahora el rol elegido.
-        Rol rol = Rol.values()[segRol.getSeleccion()];
-        UsuarioNuevo nuevo = new UsuarioNuevo(e.idPersona(), usuario, clave, rol);   // exactamente un rol (HU-17 caso 1)
-        btnCrear.setEnabled(false);
-        SegundoPlano.ejecutar(this, () -> servicio.crear(nuevo), id -> {
-            aviso.exito("Usuario " + usuario + " creado con rol " + textoRol(rol) + ".");
-            txtUsuario.setText("");
-            txtClave.setText("");
-            txtConfirmar.setText("");
-            segRol.setSeleccion(0);
-            cargar();
-        }, () -> {
-            Arrays.fill(clave, ' ');                    // borra la clave de la memoria
-            btnCrear.setEnabled(true);
-        });
+    public Aviso getAvisoLista() {
+        return avisoLista;
     }
 
-    private void cambiarActivo() {
-        UsuarioResumen u = elegido();
-        if (u == null) {
-            return;
-        }
-        boolean nuevo = !u.activo();
-        SegundoPlano.ejecutar(this, () -> {
-            servicio.cambiarActivo(u.idUsuario(), nuevo);
-            return null;
-        }, x -> {
-            lista.replaceAll(v -> v.idUsuario() == u.idUsuario()
-                    ? new UsuarioResumen(v.idUsuario(), v.nombreUsuario(), v.empleado(), v.rol(), nuevo) : v);
-            pintarLista();
-            avisoLista.info("El usuario " + u.nombreUsuario() + (nuevo ? " quedó activo." : " quedó inactivo y ya no puede entrar."));
-        });
+    public JComboBox<EmpleadoSinUsuario> getCboEmpleado() {
+        return cboEmpleado;
+    }
+
+    public Segmentado getSegRol() {
+        return segRol;
+    }
+
+    public JTextField getTxtUsuario() {
+        return txtUsuario;
+    }
+
+    public JPasswordField getTxtClave() {
+        return txtClave;
+    }
+
+    public JPasswordField getTxtConfirmar() {
+        return txtConfirmar;
+    }
+
+    public Aviso getAviso() {
+        return aviso;
+    }
+
+    public Boton getBtnCrear() {
+        return btnCrear;
     }
 }
