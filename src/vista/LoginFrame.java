@@ -1,11 +1,8 @@
 package vista;
 
-import modelo.UsuarioLogin;
-import seguridad.Sesion;
 import servicio.UsuarioService;
 import vista.comun.Boton;
 import vista.comun.Estilos;
-import vista.comun.SegundoPlano;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -20,12 +17,13 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.util.Arrays;
-import java.util.Optional;
 
-/** Ventana de inicio de sesión (HU-01), como el mockup "Login". La lógica vive en UsuarioService. */
+/**
+ * Vista del inicio de sesión (HU-01), como el mockup "Login".
+ * Solo arma los componentes y los entrega con getters: no escucha eventos ni llama servicios.
+ * Eso lo hace controlador.ControladorLogin.
+ */
 public class LoginFrame extends JFrame {
-    private final UsuarioService usuarioService = new UsuarioService();
     private final JTextField txtUsuario = new JTextField();
     private final JPasswordField txtClave = new JPasswordField();
     private final Boton btnIngresar = Boton.primario("Ingresar");
@@ -50,10 +48,10 @@ public class LoginFrame extends JFrame {
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
         form.setBackground(Color.WHITE);
         form.setBorder(BorderFactory.createEmptyBorder(26, 36, 10, 36));
-        for (JTextField campo : new JTextField[]{txtUsuario, txtClave}) {
-            campo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-            campo.setPreferredSize(new Dimension(320, 38));
-        }
+        txtUsuario.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        txtUsuario.setPreferredSize(new Dimension(320, 38));
+        txtClave.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        txtClave.setPreferredSize(new Dimension(320, 38));
         form.add(Estilos.campo("Usuario", txtUsuario));
         form.add(Box.createVerticalStrut(12));
         form.add(Estilos.campo("Contraseña", txtClave));
@@ -87,40 +85,27 @@ public class LoginFrame extends JFrame {
         todo.add(pie, BorderLayout.SOUTH);
         setContentPane(todo);
 
-        getRootPane().setDefaultButton(btnIngresar);     // Enter también ingresa
-        btnIngresar.addActionListener(e -> ingresar());
+        getRootPane().setDefaultButton(btnIngresar);     // Enter también oprime "Ingresar"
         pack();
         setSize(Math.max(getWidth(), 440), getHeight());
         setResizable(false);
         setLocationRelativeTo(null);
     }
 
-    private void ingresar() {
-        String usuario = txtUsuario.getText().trim();
-        char[] clave = txtClave.getPassword();
-        if (usuario.isEmpty() || clave.length == 0) {
-            lblError.setText("Escriba usuario y contraseña.");
-            Arrays.fill(clave, ' ');
-            return;
-        }
-        btnIngresar.setEnabled(false);
-        lblError.setText(" ");
-        SegundoPlano.ejecutar(this, () -> {
-            try {
-                return usuarioService.login(usuario, clave);
-            } finally {
-                Arrays.fill(clave, ' ');                // borra la clave de la memoria
-            }
-        }, (Optional<UsuarioLogin> u) -> {
-            if (u.isEmpty()) {
-                lblError.setText("Usuario o contraseña incorrectos.");   // mismo mensaje en ambos casos (HU-01 caso 2)
-                txtClave.setText("");
-                return;
-            }
-            UsuarioLogin datos = u.get();
-            Sesion.iniciar(datos.idUsuario(), datos.idPersona(), datos.nombreUsuario(), datos.rol());
-            dispose();
-            new MainFrame().setVisible(true);
-        }, () -> btnIngresar.setEnabled(true));
+    public JTextField getTxtUsuario() {
+        return txtUsuario;
+    }
+
+    public JPasswordField getTxtClave() {
+        return txtClave;
+    }
+
+    public Boton getBtnIngresar() {
+        return btnIngresar;
+    }
+
+    /** Muestra el aviso rojo debajo de los campos. Con " " lo borra sin que el formulario salte. */
+    public void mostrarError(String mensaje) {
+        lblError.setText(mensaje);
     }
 }

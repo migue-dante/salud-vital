@@ -16,9 +16,9 @@ public enum Catalogo {
         this.detalle = detalle;
     }
 
-    public String titulo() { return titulo; }
+    public String getTitulo() { return titulo; }
 
-    public String detalle() { return detalle; }
+    public String getDetalle() { return detalle; }
 
     /** true si el detalle es dinero (se valida como valor mayor o igual a 0). */
     public boolean detalleEsDinero() {
