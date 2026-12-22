@@ -13,15 +13,18 @@ public class CostoService {
     private static final BigDecimal CIEN = new BigDecimal("100");
 
     private final CatalogoService catalogos = new CatalogoService();
+    private final ConvenioService convenios = new ConvenioService();
 
     public static BigDecimal valorDescuento(BigDecimal costo, BigDecimal porcentaje) {
         return costo.multiply(porcentaje).divide(CIEN, 2, RoundingMode.HALF_UP);
     }
 
     public static BigDecimal totalServicios(List<Cargo> cargos) {
-        return cargos.stream()
-                .map(c -> c.precioAplicado().multiply(BigDecimal.valueOf(c.cantidad())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal suma = BigDecimal.ZERO;
+        for (Cargo c : cargos) {
+            suma = suma.add(c.getPrecioAplicado().multiply(BigDecimal.valueOf(c.getCantidad())));
+        }
+        return suma;
     }
 
     public static BigDecimal total(BigDecimal costo, BigDecimal porcentaje, List<Cargo> cargos) {
@@ -33,9 +36,8 @@ public class CostoService {
     /** Costo de la consulta para un paciente: el descuento solo aplica si su convenio está vigente hoy. */
     public DetalleCosto calcular(int idTipoConsulta, int idPaciente) throws SQLException {
         BigDecimal base = catalogos.costoDe(idTipoConsulta);
-        // DATOS DE MENTIRA: el paciente 2 (Carlos Andrés Pérez) tiene el Plan Empresarial Ejemplo, 15 %.
-        // Real: leer el porcentaje del convenio vigente del paciente para ese tipo de consulta (consulta de Kevin).
-        BigDecimal porcentaje = idPaciente == 2 && idTipoConsulta <= 2 ? new BigDecimal("15") : BigDecimal.ZERO;
+        // Cada servicio decide con su propio interruptor DATOS_DE_MENTIRA (CatalogoService y ConvenioService).
+        BigDecimal porcentaje = convenios.descuentoDelPaciente(idPaciente, idTipoConsulta);
         BigDecimal descuento = valorDescuento(base, porcentaje);
         return new DetalleCosto(base, porcentaje, descuento, base.subtract(descuento));
     }

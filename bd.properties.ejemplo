@@ -1,0 +1,6 @@
+# Alternativa a las variables de entorno (README, sección 2).
+# Copie este archivo como bd.properties en la misma carpeta y ponga su contraseña.
+# bd.properties NO se sube al repositorio (está en .gitignore).
+SALUD_DB_URL=jdbc:postgresql://localhost:5432/salud_vital
+SALUD_DB_USER=postgres
+SALUD_DB_PASSWORD=PONER_AQUI_SU_CLAVE_DE_POSTGRESQL

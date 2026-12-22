@@ -12,14 +12,17 @@ public enum EstadoCita {
 
     EstadoCita(String valorBD) { this.valorBD = valorBD; }
 
-    public String valorBD() { return valorBD; }
+    public String getValorBD() { return valorBD; }
 
     public boolean puedePasarA(EstadoCita destino) {
-        return switch (this) {
-            case PROGRAMADA -> destino == EN_CURSO || destino == CANCELADA || destino == NO_ASISTIO;
-            case EN_CURSO -> destino == FINALIZADA;
-            default -> false;               // finalizada, cancelada y no asistio son finales
-        };
+        switch (this) {
+            case PROGRAMADA:
+                return destino == EN_CURSO || destino == CANCELADA || destino == NO_ASISTIO;
+            case EN_CURSO:
+                return destino == FINALIZADA;
+            default:
+                return false; // finalizada, cancelada y no asistio son finales
+        }
     }
 
     public static EstadoCita desdeBD(String valor) {

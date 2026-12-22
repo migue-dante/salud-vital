@@ -77,6 +77,13 @@ public final class TablaHelper {
         }
     }
 
+    /** Deja la tabla sin fila elegida y sin fila activa (la del borde punteado). */
+    public static void quitarSeleccion(JTable tabla) {
+        tabla.clearSelection();
+        tabla.getSelectionModel().setAnchorSelectionIndex(-1);
+        tabla.getSelectionModel().setLeadSelectionIndex(-1);
+    }
+
     /** Fila elegida pasada al índice del modelo (por si la tabla está ordenada). -1 si no hay. */
     public static int filaModelo(JTable tabla) {
         int vista = tabla.getSelectedRow();

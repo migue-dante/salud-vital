@@ -1,7 +1,6 @@
-Aquí va el driver de PostgreSQL para Java (pgJDBC). Es un solo archivo .jar.
+Driver de PostgreSQL para Java (pgJDBC): postgresql-42.7.15.jar.
 
-1. Entrar a https://jdbc.postgresql.org/download/
-2. Descargar el archivo postgresql-42.7.x.jar (el más reciente de la versión 42.7) para Java 8 o superior.
-3. Guardarlo en esta carpeta (lib/). Todos deben usar el mismo archivo: el primero que lo descargue lo sube al repositorio.
+Ya viene en el repositorio, no hay que descargar nada. VS Code agrega solo los .jar de esta carpeta (ver .vscode/settings.json)
+y en la terminal se agrega con -cp "bin;lib/*" en Windows o -cp "bin:lib/*" en Linux.
 
-VS Code agrega solo los .jar de esta carpeta (ver .vscode/settings.json).
+Página oficial: https://jdbc.postgresql.org/download/

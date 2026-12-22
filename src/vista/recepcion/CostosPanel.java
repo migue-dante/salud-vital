@@ -1,27 +1,15 @@
 package vista.recepcion;
 
-import modelo.Catalogo;
-import modelo.ConvenioResumen;
-import modelo.DescuentoConvenio;
-import modelo.DetalleCosto;
 import modelo.ItemCatalogo;
-import modelo.PacienteResumen;
-import servicio.CatalogoService;
-import servicio.ConvenioService;
-import servicio.CostoService;
-import servicio.PacienteService;
-import util.Formato;
 import vista.comun.Aviso;
 import vista.comun.Boton;
 import vista.comun.Chip;
 import vista.comun.Estilos;
 import vista.comun.Pantalla;
-import vista.comun.SegundoPlano;
 import vista.comun.TablaHelper;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -37,26 +25,19 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
-/** Costos y descuentos (HU-03) y cálculo del costo total para un paciente (HU-04). */
+/**
+ * Vista de costos y descuentos (HU-03) y cálculo del costo total para un paciente (HU-04).
+ * Los eventos y la lógica están en controlador.ControladorCostos.
+ */
 public class CostosPanel extends Pantalla {
-    private final CatalogoService catalogos = new CatalogoService();
-    private final ConvenioService convenios = new ConvenioService();
-    private final CostoService costos = new CostoService();
-    private final PacienteService pacientes = new PacienteService();
-    private final Runnable irAPacientes;
 
     private final DefaultTableModel modeloTipos = TablaHelper.modeloSoloLectura("Tipo de consulta", "Costo vigente");
     private final DefaultTableModel modeloConvenios =
             TablaHelper.modeloSoloLectura("Convenio", "Descuento", "Aplica a", "Vence", "Estado");
 
     private final JTextField txtDocumento = new JTextField();
+    private final Boton btnBuscar = Boton.oscuro("Buscar");
     private final JComboBox<ItemCatalogo> cboTipo = new JComboBox<>();
     private final JPanel panelPaciente = new JPanel(new BorderLayout(10, 0));
     private final JLabel lblPaciente = Estilos.etiqueta(" ", Font.BOLD, 14f, Estilos.TEXTO);
@@ -68,17 +49,10 @@ public class CostosPanel extends Pantalla {
     private final JPanel panelDesglose = new JPanel(new GridLayout(3, 2, 8, 8));
     private final Aviso aviso = new Aviso();
     private final Boton btnIrAPacientes = Boton.secundario("Ir a Pacientes");
-    private PacienteResumen paciente;
 
-    public CostosPanel(Runnable irAPacientes) {
+    public CostosPanel() {
         super("Costos y descuentos", "Consulte tarifas y convenios, y calcule lo que paga un paciente (HU-03 y HU-04).");
-        this.irAPacientes = irAPacientes;
         setCuerpo(Estilos.dosColumnas(armarTablas(), armarCalculadora(), 0.62));
-    }
-
-    @Override
-    public void alMostrar() {
-        cargar();
     }
 
     private JComponent armarTablas() {
@@ -113,11 +87,6 @@ public class CostosPanel extends Pantalla {
     }
 
     private JComponent armarCalculadora() {
-        Boton btnBuscar = Boton.oscuro("Buscar");
-        btnBuscar.addActionListener(e -> buscarPaciente());
-        txtDocumento.addActionListener(e -> buscarPaciente());
-        cboTipo.addActionListener(e -> calcular());
-        btnIrAPacientes.addActionListener(e -> irAPacientes.run());
         btnIrAPacientes.setVisible(false);
 
         JPanel filaDoc = new JPanel(new BorderLayout(8, 0));
@@ -179,83 +148,57 @@ public class CostosPanel extends Pantalla {
         return l;
     }
 
-    /** Llena las dos tablas: tipos de consulta con su costo y convenios con su descuento y estado. */
-    private void cargar() {
-        SegundoPlano.ejecutar(this, () -> {
-            List<ItemCatalogo> tipos = catalogos.listarActivos(Catalogo.TIPO_CONSULTA);
-            List<Object[]> filasConvenios = new ArrayList<>();
-            LocalDate hoy = LocalDate.now();
-            for (ConvenioResumen c : convenios.listar()) {
-                List<DescuentoConvenio> ds = convenios.descuentos(c.idConvenio());
-                String porcentajes = ds.stream().map(d -> Formato.porcentaje(d.porcentaje()))
-                        .distinct().collect(Collectors.joining(", "));
-                String aplica = ds.size() == tipos.size() ? "Todas" : ds.stream()
-                        .map(DescuentoConvenio::tipoConsulta).collect(Collectors.joining(", "));
-                filasConvenios.add(new Object[]{c.nombre(), porcentajes, aplica,
-                        Formato.fecha(c.fechaFin()), c.estado(hoy)});
-            }
-            return new Object[]{tipos, filasConvenios};
-        }, datos -> {
-            @SuppressWarnings("unchecked") List<ItemCatalogo> tipos = (List<ItemCatalogo>) datos[0];
-            @SuppressWarnings("unchecked") List<Object[]> filas = (List<Object[]>) datos[1];
-            modeloTipos.setRowCount(0);
-            Object elegido = cboTipo.getSelectedItem();
-            cboTipo.removeAllItems();
-            for (ItemCatalogo t : tipos) {
-                modeloTipos.addRow(new Object[]{t.nombre(), Formato.pesos(new BigDecimal(t.detalle()))});
-                cboTipo.addItem(t);
-            }
-            if (elegido != null) {
-                cboTipo.setSelectedItem(elegido);
-            }
-            modeloConvenios.setRowCount(0);
-            filas.forEach(modeloConvenios::addRow);
-        });
+    /** Muestra el nombre y la categoría del paciente encontrado. */
+    public void mostrarPaciente(String nombre, String categoria) {
+        lblPaciente.setText(nombre);
+        chipCategoria.setTexto(categoria);
+        panelPaciente.setVisible(true);
+        btnIrAPacientes.setVisible(false);
     }
 
-    private void buscarPaciente() {
-        String doc = txtDocumento.getText().trim();
-        if (doc.isEmpty()) {
-            aviso.alerta("Escriba el documento del paciente.");
-            return;
-        }
-        SegundoPlano.ejecutar(this, () -> pacientes.buscarPorDocumento(doc), (Optional<PacienteResumen> p) -> {
-            paciente = p.orElse(null);
-            if (paciente == null) {                                           // HU-04 caso 3
-                panelPaciente.setVisible(false);
-                panelDesglose.setVisible(false);
-                aviso.alerta("No hay ningún paciente con el documento " + doc
-                        + ". Regístrelo primero para poder calcular el costo.");
-                btnIrAPacientes.setVisible(true);
-                return;
-            }
-            aviso.ocultar();
-            btnIrAPacientes.setVisible(false);
-            lblPaciente.setText(paciente.nombreCompleto());
-            chipCategoria.setTexto(paciente.categoria());
-            panelPaciente.setVisible(true);
-            calcular();
-        });
+    /** Esconde el paciente y el desglose; con irAPacientes muestra el botón para registrarlo (HU-04 caso 3). */
+    public void ocultarPaciente(boolean irAPacientes) {
+        panelPaciente.setVisible(false);
+        panelDesglose.setVisible(false);
+        btnIrAPacientes.setVisible(irAPacientes);
     }
 
-    /** Pide el costo al servicio y muestra base, descuento y total (HU-04 casos 1 y 2). */
-    private void calcular() {
-        ItemCatalogo tipo = (ItemCatalogo) cboTipo.getSelectedItem();
-        if (paciente == null || tipo == null) {
-            return;
-        }
-        int idPaciente = paciente.idPersona();
-        SegundoPlano.ejecutar(this, () -> costos.calcular(tipo.id(), idPaciente), (DetalleCosto d) -> {
-            lblBase.setText(Formato.pesos(d.costoBase()));
-            boolean hayDescuento = d.porcentajeDescuento().signum() > 0;
-            lblDescuentoTexto.setText(hayDescuento
-                    ? "Descuento convenio (" + Formato.porcentaje(d.porcentajeDescuento()) + ")"
-                    : "Sin descuento · paciente " + paciente.categoria());
-            lblDescuento.setText(hayDescuento ? "− " + Formato.pesos(d.valorDescuento()) : "$ 0");
-            lblDescuento.setForeground(hayDescuento ? new Color(0x05595C) : Estilos.TEXTO_SUAVE);
-            lblTotal.setText(Formato.pesos(d.total()));
-            panelDesglose.setVisible(true);
-            revalidate();
-        });
+    /** Muestra base, descuento y total (HU-04 casos 1 y 2). */
+    public void mostrarCosto(String base, String textoDescuento, String descuento, boolean hayDescuento, String total) {
+        lblBase.setText(base);
+        lblDescuentoTexto.setText(textoDescuento);
+        lblDescuento.setText(descuento);
+        lblDescuento.setForeground(hayDescuento ? new Color(0x05595C) : Estilos.TEXTO_SUAVE);
+        lblTotal.setText(total);
+        panelDesglose.setVisible(true);
+        revalidate();
+    }
+
+    public DefaultTableModel getModeloTipos() {
+        return modeloTipos;
+    }
+
+    public DefaultTableModel getModeloConvenios() {
+        return modeloConvenios;
+    }
+
+    public JTextField getTxtDocumento() {
+        return txtDocumento;
+    }
+
+    public Boton getBtnBuscar() {
+        return btnBuscar;
+    }
+
+    public JComboBox<ItemCatalogo> getCboTipo() {
+        return cboTipo;
+    }
+
+    public Boton getBtnIrAPacientes() {
+        return btnIrAPacientes;
+    }
+
+    public Aviso getAviso() {
+        return aviso;
     }
 }

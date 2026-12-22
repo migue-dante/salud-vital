@@ -11,6 +11,7 @@ import java.util.Date;
 /**
  * Campo para elegir una fecha con flechas (arriba/abajo cambian el día) o escribiéndola como 15/12/2026.
  * Es un JSpinner de Swing, sin librerías externas; siempre tiene una fecha válida.
+ * Para saber cuándo cambia, el controlador se registra con addChangeListener (ChangeListener).
  */
 public class CampoFecha extends JSpinner {
     private static final ZoneId ZONA = ZoneId.systemDefault();
@@ -27,11 +28,6 @@ public class CampoFecha extends JSpinner {
 
     public void setFecha(LocalDate fecha) {
         setValue(aDate(fecha));
-    }
-
-    /** Lo que se hace cada vez que cambia la fecha (con las flechas o al escribirla). */
-    public void alCambiar(Runnable accion) {
-        addChangeListener(e -> accion.run());
     }
 
     private static Date aDate(LocalDate fecha) {
