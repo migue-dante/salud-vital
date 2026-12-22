@@ -5,10 +5,21 @@
 -- la base igual).
 --
 -- LAS FECHAS SON RELATIVAS AL DÍA EN QUE SE CORRE EL SCRIPT:
---   CURRENT_DATE - 62 = hace 62 días, CURRENT_DATE = hoy.
+--   - Lo de HOY (dias = 0) usa CURRENT_DATE.
+--   - Las citas, turnos, cargos y facturas PASADOS (dias < 0) se cuentan
+--     desde el jueves más reciente, no desde hoy: así cada uno cae siempre
+--     en el mismo día de la semana, dentro del horario de su médico, sin
+--     importar qué día se corra el script. EXTRACT(ISODOW ...) da el día
+--     de la semana (1 = lunes ... 4 = jueves ... 7 = domingo) y
+--     (ese número + 3) % 7 son los días que han pasado desde el jueves.
+--     La fórmula es igual en los bloques 19, 20, 22 y 23 (f.fecha): si
+--     se cambia en uno, se cambia en los cuatro, porque los cargos y las
+--     facturas buscan su atención por esa fecha.
 -- Así siempre hay citas "de hoy", atenciones abiertas y convenios
 -- vigentes. Antes de grabar el video o de sustentar, correr otra vez
--- 01 -> 04 -> 02 para que "hoy" sea ese día.
+-- 01 -> 04 -> 02 para que "hoy" sea ese día. Conviene que sea entre
+-- semana: sábado y domingo la mayoría de los médicos no atiende, así que
+-- las citas de hoy sí quedarían fuera del horario.
 --
 -- Usuarios para entrar (la clave de los cuatro es 1234):
 --   recepcion  (recepcionista)   admin  (administrador)
@@ -374,18 +385,21 @@ CROSS JOIN LATERAL generate_series(v.dia_desde, v.dia_hasta) AS d(dia);
 -- hora_llegada se llena solo en las que el paciente sí llegó (en curso o
 -- finalizada): 5 minutos antes de la hora programada.
 -- fecha_creacion: 5 días antes de la cita. Fecha + hora da un TIMESTAMP.
+-- f.fecha: el jueves más reciente + dias si ya pasó, o CURRENT_DATE si es
+-- de hoy (explicado al comienzo del archivo). LATERAL deja que la
+-- subconsulta use v.dias de cada fila.
 -- ---------------------------------------------------------------------
 INSERT INTO cita (id_paciente, id_medico, id_tipo_consulta, fecha, hora_programada, estado,
                   hora_llegada, fecha_creacion, fecha_cancelacion, motivo_cancelacion)
 SELECT p.id_persona,
        m.id_persona,
        t.id_tipo_consulta,
-       CURRENT_DATE + v.dias,
+       f.fecha,
        v.hora,
        v.estado,
        CASE WHEN v.estado IN ('en curso', 'finalizada') THEN v.hora - INTERVAL '5 minutes' END,
-       CURRENT_DATE + v.dias - 5 + TIME '10:00',
-       CASE WHEN v.estado = 'cancelada' THEN CURRENT_DATE + v.dias - 1 + TIME '17:00' END,
+       f.fecha - 5 + TIME '10:00',
+       CASE WHEN v.estado = 'cancelada' THEN f.fecha - 1 + TIME '17:00' END,
        v.motivo
 FROM (VALUES
     -- Historia
@@ -413,6 +427,12 @@ FROM (VALUES
     ('1116765432', 'RM-10234', 'Consulta general',         0, TIME '11:00', 'cancelada', 'Avisó que no puede venir'),
     ('1107654321', 'RM-31877', 'Consulta especializada',   0, TIME '14:00', 'programada', NULL)
 ) AS v(documento, registro, tipo, dias, hora, estado, motivo)
+CROSS JOIN LATERAL (
+    SELECT CASE WHEN v.dias < 0
+                THEN CURRENT_DATE - (CAST(EXTRACT(ISODOW FROM CURRENT_DATE) AS INTEGER) + 3) % 7
+                ELSE CURRENT_DATE
+           END + v.dias AS fecha
+) AS f
 JOIN persona p ON p.num_documento = v.documento
 JOIN medico m ON m.registro_medico = v.registro
 JOIN tipo_consulta t ON t.nombre = v.tipo;
@@ -442,7 +462,7 @@ JOIN tipo_consulta t ON t.nombre = v.tipo;
 -- Valentina canceló.
 -- ---------------------------------------------------------------------
 INSERT INTO turno (id_paciente, id_medico, id_tipo_consulta, fecha, num_turno, hora_asignacion, estado)
-SELECT p.id_persona, m.id_persona, t.id_tipo_consulta, CURRENT_DATE + v.dias, v.numero, v.hora, v.estado
+SELECT p.id_persona, m.id_persona, t.id_tipo_consulta, f.fecha, v.numero, v.hora, v.estado
 FROM (VALUES
     ('1112223334', 'RM-40112', 'Urgencias', -15, 1, TIME '07:10', 'atendido'),
     ('1006543210', 'RM-40112', 'Urgencias', -15, 2, TIME '07:40', 'cancelado'),
@@ -451,6 +471,12 @@ FROM (VALUES
     ('94387112',   'RM-40112', 'Urgencias',   0, 2, TIME '08:30', 'en espera'),
     ('1116765432', 'RM-40112', 'Urgencias',   0, 3, TIME '08:50', 'cancelado')
 ) AS v(documento, registro, tipo, dias, numero, hora, estado)
+CROSS JOIN LATERAL (
+    SELECT CASE WHEN v.dias < 0
+                THEN CURRENT_DATE - (CAST(EXTRACT(ISODOW FROM CURRENT_DATE) AS INTEGER) + 3) % 7
+                ELSE CURRENT_DATE
+           END + v.dias AS fecha
+) AS f
 JOIN persona p ON p.num_documento = v.documento
 JOIN medico m ON m.registro_medico = v.registro
 JOIN tipo_consulta t ON t.nombre = v.tipo;
@@ -492,7 +518,7 @@ ORDER BY fecha, num_turno;
 -- momento. precio_aplicado lo congela aunque hoy valga 35.000.
 -- ---------------------------------------------------------------------
 INSERT INTO cargo (id_atencion, id_servicio, fecha_hora, cantidad, precio_aplicado)
-SELECT a.id_atencion, s.id_servicio, CURRENT_DATE + v.dias + v.hora, v.cantidad, v.precio
+SELECT a.id_atencion, s.id_servicio, f.fecha + v.hora, v.cantidad, v.precio
 FROM (VALUES
     ('1112223334', -62, 'Laboratorio clínico', 1, 32000, TIME '08:20'),
     ('94512870',   -55, 'Electrocardiograma',  1, 50000, TIME '09:20'),
@@ -510,9 +536,15 @@ FROM (VALUES
     ('1112223334',   0, 'Laboratorio clínico', 1, 35000, TIME '08:20'),
     ('1144098765',   0, 'Radiografía',         1, 60000, TIME '08:00')
 ) AS v(documento, dias, servicio, cantidad, precio, hora)
+CROSS JOIN LATERAL (
+    SELECT CASE WHEN v.dias < 0
+                THEN CURRENT_DATE - (CAST(EXTRACT(ISODOW FROM CURRENT_DATE) AS INTEGER) + 3) % 7
+                ELSE CURRENT_DATE
+           END + v.dias AS fecha
+) AS f
 JOIN persona p ON p.num_documento = v.documento
 JOIN servicio_adicional s ON s.nombre = v.servicio
-JOIN v_atencion_detalle a ON a.id_paciente = p.id_persona AND a.fecha = CURRENT_DATE + v.dias;
+JOIN v_atencion_detalle a ON a.id_paciente = p.id_persona AND a.fecha = f.fecha;
 
 
 -- ---------------------------------------------------------------------
@@ -522,13 +554,14 @@ JOIN v_atencion_detalle a ON a.id_paciente = p.id_persona AND a.fecha = CURRENT_
 -- convenio de Valentina ya estaba vencido, por eso 0).
 -- Pendientes (deudas, HU-12): F-0006 y F-0013 (María Elena tiene la
 -- última, y es codeudora de Andrés, que debe la F-0011), F-0009 de Carlos.
--- F-0004 se emitió pendiente y se pagó 11 días después.
+-- F-0004 se emitió pendiente y se pagó 11 días después: la fecha de pago
+-- es la de emisión + (dias_pago - dias).
 -- Las dos atenciones de HOY quedan sin factura para probar la caja.
 -- ---------------------------------------------------------------------
 INSERT INTO factura (num_factura, id_atencion, fecha_emision, costo_consulta, porcentaje_descuento,
                      estado_pago, metodo_pago, fecha_pago)
-SELECT v.numero, a.id_atencion, CURRENT_DATE + v.dias, tc.costo_base, v.porcentaje,
-       v.estado, v.metodo, CURRENT_DATE + v.dias_pago
+SELECT v.numero, a.id_atencion, f.fecha, tc.costo_base, v.porcentaje,
+       v.estado, v.metodo, f.fecha + (v.dias_pago - v.dias)
 FROM (VALUES
     ('F-0001', '1112223334', -62,  0, 'pagada', 'efectivo', -62),
     ('F-0002', '94512870',   -55, 15, 'pagada', 'tarjeta', -55),
@@ -544,7 +577,13 @@ FROM (VALUES
     ('F-0012', '1006543210',  -2,  0, 'pagada', 'efectivo', -2),
     ('F-0013', '29876123',    -1,  0, 'pendiente', NULL, NULL)
 ) AS v(numero, documento, dias, porcentaje, estado, metodo, dias_pago)
+CROSS JOIN LATERAL (
+    SELECT CASE WHEN v.dias < 0
+                THEN CURRENT_DATE - (CAST(EXTRACT(ISODOW FROM CURRENT_DATE) AS INTEGER) + 3) % 7
+                ELSE CURRENT_DATE
+           END + v.dias AS fecha
+) AS f
 JOIN persona p ON p.num_documento = v.documento
-JOIN v_atencion_detalle a ON a.id_paciente = p.id_persona AND a.fecha = CURRENT_DATE + v.dias
+JOIN v_atencion_detalle a ON a.id_paciente = p.id_persona AND a.fecha = f.fecha
 JOIN tipo_consulta tc ON tc.id_tipo_consulta = a.id_tipo_consulta
 ORDER BY v.numero;

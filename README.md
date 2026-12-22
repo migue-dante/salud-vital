@@ -21,9 +21,9 @@ Universidad del Valle, sede Tuluá · Grupo 2 (grupo 50).
 
 1. Clonar el repositorio y abrir la carpeta `salud-vital` en VS Code.
 2. El driver de PostgreSQL ya viene en `lib/` (`postgresql-42.7.15.jar`): no hay que descargar nada.
-3. En pgAdmin, crear la base `salud_vital` y correr en el Query Tool, en este orden: `bd/01_ddl.sql` (tablas), `bd/04_vistas.sql` (vistas) y `bd/02_datos_prueba.sql` (datos). Se pueden volver a correr cuando se quiera: el 01 borra todo primero. Las fechas de los datos son relativas al día en que se corren, así que antes del video o de la sustentación conviene correr los tres otra vez.
+3. En pgAdmin, crear la base `salud_vital` y correr en el Query Tool, en este orden: `bd/01_ddl.sql` (tablas), `bd/04_vistas.sql` (vistas) y `bd/02_datos_prueba.sql` (datos). Se pueden volver a correr cuando se quiera: el 01 borra todo primero. Las fechas de los datos son relativas al día en que se corren, así que antes del video o de la sustentación conviene correr los tres otra vez. Es mejor hacerlo entre semana: las citas pasadas siempre caen en días en que el médico atiende, pero las de hoy quedan en sábado o domingo si se corre ese día.
 4. Copiar `.vscode/launch.json.ejemplo` como `.vscode/launch.json` y poner la contraseña de su PostgreSQL. Ese archivo **no** se sube al repositorio (está en `.gitignore`).
-   - Otra opción, que sirve igual en VS Code y en la terminal: copiar `bd.properties.ejemplo` como `bd.properties` (en la carpeta del proyecto) y poner ahí la contraseña. Tampoco se sube. Si existen las variables de entorno, mandan ellas.
+    - Otra opción, que sirve igual en VS Code y en la terminal: copiar `bd.properties.ejemplo` como `bd.properties` (en la carpeta del proyecto) y poner ahí la contraseña. Tampoco se sube. Si existen las variables de entorno, mandan ellas.
 5. En la pestaña *Run and Debug* de VS Code, ejecutar **Prueba de conexión**. Debe decir `Conexión exitosa a PostgreSQL`. Después compara la base con `bd/ESQUEMA.md` y dice, tabla por tabla, si está `ok`, si falta o qué columnas faltan o sobran, y si están las 5 vistas (lo hace con los metadatos de JDBC, sin SQL). Debe terminar en `23 de 23 tablas` y `5 de 5 vistas`.
 6. Ejecutar **Salud Vital**.
 
