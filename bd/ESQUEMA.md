@@ -389,8 +389,9 @@ Una por atención. Una deuda es una factura pendiente (HU-12).
 
 | Regla | Dónde la valida Java |
 | --- | --- |
-| La categoría del paciente coincide con su subtabla (afiliado → paciente_afiliado, convenio → paciente_convenio, particular → ninguna) | `PacienteService.validarSubtipo` y la transacción de `PacienteService.registrar` |
+| La categoría del paciente coincide con su subtabla (afiliado → paciente_afiliado, convenio → paciente_convenio, particular → ninguna) | `PacienteService.validarSubtipo` y las transacciones de `PacienteService.registrar` y `actualizar` |
 | El descuento solo aplica si el convenio del paciente está activo y vigente hoy | consulta `SQL_DESCUENTO_DEL_PACIENTE` en `ConvenioDAO` |
+| Un médico no tiene dos franjas que se crucen el mismo día (un CHECK solo mira una fila) | `MedicoService.guardar`, antes de abrir la transacción |
 | La cita cae dentro del horario del médico y no choca con otra | `MedicoService.disponibles` y la transacción de `CitaService.agendar` |
 | Solo transiciones de estado válidas (programada → en curso, cancelada o no asistio; en curso → finalizada; en espera → atendido o cancelado; pendiente → pagada) | `EstadoCita.puedePasarA` y las consultas que cambian estado "solo si está en …" |
 | Solo se cargan servicios a una atención abierta (sin hora de fin) | transacción de `AtencionService.agregarCargo` |
